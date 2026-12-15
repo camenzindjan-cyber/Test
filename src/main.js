@@ -94,7 +94,7 @@ function createScene() {
   }
 
   const buildings = [
-    { x: -8, z: -7, width: 4.2, depth: 4.5, height: 5.5, wallColor: '#d9b99a', roofColor: '#765b4d', roofType: 'gable', roofHeight: 1.4 },
+    { x: -8, z: -7, width: 4.2, depth: 4.5, height: 5.5, isReference: true, wallColor: '#d9b99a', roofColor: '#765b4d', roofType: 'gable', roofHeight: 1.4 },
     { x: 8, z: -8, width: 5, depth: 4, height: 9, wallColor: '#c5d0d5', roofColor: '#59636a', roofType: 'flat' },
     { x: -9, z: 5, width: 5, depth: 4, height: 7.2, wallColor: '#c9a7a0', roofColor: '#725b58', roofType: 'gable', roofHeight: 1.8 },
     { x: 8, z: 6, width: 4.5, depth: 5, height: 4.2, wallColor: '#e0d3ad', roofColor: '#88765e', roofType: 'flat' },
