@@ -170,7 +170,7 @@ test('Reference facade places glazing on all four sides and avoids the entrance 
   const frontWindows = building.children.filter((child) =>
     child.name === 'building-window' && child.userData.facade === 'front'
   );
-  assert.ok(frontWindows.every((window) => window.position.y - 0.82 / 2 >= door.userData.height ?? true));
+  assert.ok(frontWindows.every((window) => window.position.y - 0.82 / 2 >= door.userData.height + 0.08));
 });
 
 test('Facade opening counts remain zero when windows are disabled but door remains present', () => {
