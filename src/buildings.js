@@ -142,6 +142,8 @@ function createFacadeDoor(building, width, height, depth) {
   door.name = 'building-door';
   door.userData.facade = 'front';
   door.userData.role = 'facade-door';
+  door.userData.width = doorWidth;
+  door.userData.height = doorHeight;
   door.position.set(0, doorHeight / 2, depth / 2 + 0.04);
   door.castShadow = true;
   door.receiveShadow = true;
