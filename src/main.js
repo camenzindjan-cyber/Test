@@ -4,8 +4,10 @@ import { createBuildingGroup, inspectBuildingGeometry } from './buildings.js';
 import './style.css';
 
 const mount = document.querySelector('#scene');
+const app = document.querySelector('#app');
 const status = document.querySelector('#status');
 const resetButton = document.querySelector('#reset-camera');
+const fullscreenButton = document.querySelector('#fullscreen-toggle');
 const menuToggle = document.querySelector('#menu-toggle');
 const menu = document.querySelector('#scene-menu');
 
@@ -34,9 +36,21 @@ function createScene() {
   controls.target.set(0, 1.2, 0);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
+  controls.enablePan = true;
+  controls.enableZoom = true;
   controls.minDistance = 7;
   controls.maxDistance = 150;
   controls.maxPolarAngle = Math.PI * 0.48;
+  controls.touches.ONE = THREE.TOUCH.ROTATE;
+  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+  controls.keys = {
+    LEFT: 'ArrowLeft',
+    UP: 'ArrowUp',
+    RIGHT: 'ArrowRight',
+    BOTTOM: 'ArrowDown'
+  };
+  controls.keyPanSpeed = 9;
+  controls.listenToKeyEvents(window);
 
   scene.add(new THREE.HemisphereLight('#eaf5ff', '#63715b', 2.1));
 
@@ -106,12 +120,16 @@ function createScene() {
   scene.add(marker);
 
   const resize = () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const width = Math.max(1, mount.clientWidth || window.innerWidth);
+    const height = Math.max(1, mount.clientHeight || window.innerHeight);
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   };
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+  window.visualViewport?.addEventListener('resize', resize);
 
   menuToggle.addEventListener('click', () => {
     const isExpanded = menuToggle.getAttribute('aria-expanded') === 'true';
@@ -120,11 +138,70 @@ function createScene() {
     menuToggle.setAttribute('aria-label', isExpanded ? 'Menü einblenden' : 'Menü ausblenden');
   });
 
-  resetButton.addEventListener('click', () => {
+  const resetCamera = () => {
     camera.position.set(17, 16, 22);
     controls.target.set(0, 1.2, 0);
     controls.update();
+  };
+  resetButton.addEventListener('click', resetCamera);
+
+  const updateFullscreenButton = () => {
+    const isFullscreen = Boolean(document.fullscreenElement) || app.classList.contains('app-fullscreen');
+    fullscreenButton.textContent = isFullscreen ? 'Vollbild verlassen' : 'Vollbild aktivieren';
+    fullscreenButton.setAttribute('aria-pressed', String(isFullscreen));
+  };
+
+  const enterFallbackFullscreen = () => {
+    app.classList.add('app-fullscreen');
+    updateFullscreenButton();
+    resize();
+  };
+
+  const exitFallbackFullscreen = () => {
+    app.classList.remove('app-fullscreen');
+    updateFullscreenButton();
+    resize();
+  };
+
+  const toggleFullscreen = async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    if (app.classList.contains('app-fullscreen')) {
+      exitFallbackFullscreen();
+      return;
+    }
+    if (app.requestFullscreen) {
+      try {
+        await app.requestFullscreen();
+        return;
+      } catch (error) {
+        console.warn('Native Vollbildfunktion nicht verfügbar; verwende App-Vollbild.', error);
+      }
+    }
+    enterFallbackFullscreen();
+  };
+
+  fullscreenButton.addEventListener('click', () => {
+    toggleFullscreen().catch((error) => {
+      console.error('Vollbild konnte nicht geändert werden:', error);
+      enterFallbackFullscreen();
+    });
   });
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) app.classList.remove('app-fullscreen');
+    updateFullscreenButton();
+    resize();
+  });
+
+  const onKeyDown = (event) => {
+    if (event.code !== 'Space' || event.target instanceof HTMLButtonElement) return;
+    event.preventDefault();
+    resetCamera();
+  };
+  window.addEventListener('keydown', onKeyDown);
 
   let animationFrame = 0;
   const render = () => {
@@ -134,10 +211,15 @@ function createScene() {
   };
   render();
   setStatus(`3D-Szene bereit · 5 Gebäude · Geometrie geprüft: ${validBuildingCount}/${buildings.length}`);
+  updateFullscreenButton();
 
   return () => {
     window.cancelAnimationFrame(animationFrame);
     window.removeEventListener('resize', resize);
+    window.removeEventListener('orientationchange', resize);
+    window.visualViewport?.removeEventListener('resize', resize);
+    window.removeEventListener('keydown', onKeyDown);
+    document.removeEventListener('fullscreenchange', updateFullscreenButton);
     controls.dispose();
     renderer.dispose();
     renderer.domElement.remove();
@@ -150,7 +232,9 @@ function createScene() {
 }
 
 try {
-  if (!mount || !status || !resetButton || !menuToggle || !menu) throw new Error('Erforderliche HTML-Elemente fehlen.');
+  if (!mount || !app || !status || !resetButton || !fullscreenButton || !menuToggle || !menu) {
+    throw new Error('Erforderliche HTML-Elemente fehlen.');
+  }
   createScene();
 } catch (error) {
   console.error('3D-Testwelt konnte nicht gestartet werden:', error);
