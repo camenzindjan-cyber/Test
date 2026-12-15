@@ -10,8 +10,19 @@ html, body, #app { width: 100%; height: 100%; min-height: 100%; margin: 0; overf
 body { background: #101820; }
 #scene { position: absolute; inset: 0; }
 #scene canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+.menu-toggle {
+  position: absolute; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
+  display: flex; width: 46px; min-width: 46px; height: 46px; min-height: 46px; padding: 11px;
+  flex-direction: column; justify-content: center; align-items: center; gap: 5px;
+  border: 1px solid rgb(255 255 255 / 35%); border-radius: 12px;
+  background: rgb(16 24 32 / 24%); color: #fff; backdrop-filter: blur(8px);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 12%);
+}
+.menu-toggle span { display: block; width: 21px; height: 2px; border-radius: 2px; background: currentColor; }
+.menu-toggle:hover { background: rgb(16 24 32 / 52%); }
+.hud[hidden] { display: none; }
 .hud {
-  position: absolute; z-index: 2; top: 22px; left: 22px; width: min(360px, calc(100vw - 44px));
+  position: absolute; z-index: 2; top: 72px; left: 14px; width: min(360px, calc(100vw - 28px));
   padding: 20px; border: 1px solid rgb(255 255 255 / 15%); border-radius: 16px;
   background: rgb(16 24 32 / 88%); box-shadow: 0 12px 40px rgb(0 0 0 / 20%); backdrop-filter: blur(14px);
 }
@@ -27,15 +38,16 @@ h1 { margin: 0; font-size: clamp(24px, 4vw, 32px); letter-spacing: -0.04em; }
 .swatch.ground { background: #829b76; }
 .swatch.road { background: #414b53; }
 .help { margin: 17px 0; color: #aebdc5; font-size: 11px; line-height: 1.5; }
-button {
+button:not(.menu-toggle) {
   width: 100%; min-height: 40px; border: 1px solid #7894a3; border-radius: 9px;
   background: #263b49; color: #fff; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer;
 }
-button:hover { background: #304b5b; }
+button:not(.menu-toggle):hover { background: #304b5b; }
 button:focus-visible { outline: 2px solid #b9d8e8; outline-offset: 3px; }
 noscript { position: absolute; z-index: 3; right: 16px; bottom: 16px; padding: 12px; background: #101820; }
 @media (max-width: 600px) {
-  .menu-toggle { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }\n  .hud { top: 68px; left: 12px; width: min(310px, calc(100vw - 24px)); padding: 15px; }
+  .menu-toggle { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+  .hud { top: 68px; left: 12px; width: min(310px, calc(100vw - 24px)); padding: 15px; }
   .legend { gap: 9px; }
   .help { margin: 12px 0; }
 }
