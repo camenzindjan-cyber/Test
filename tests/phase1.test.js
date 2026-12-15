@@ -43,3 +43,21 @@ test('GitHub Pages build uses the repository subpath', async () => {
   const config = await read('../vite.config.js');
   assert.match(config, /base:\s*['"]\/Test\/['"]/);
 });
+
+test('Menu can be toggled and the hamburger control is anchored at the top left', async () => {
+  const html = await read('../index.html');
+  const css = await read('../src/style.css');
+  const source = await read('../src/main.js');
+  assert.match(html, /id="menu-toggle"/);
+  assert.match(html, /aria-controls="scene-menu"/);
+  assert.match(css, /\.menu-toggle[\s\S]*?top:[^;]*left:/);
+  assert.match(source, /menu\.hidden = isExpanded/);
+  assert.match(source, /aria-expanded/);
+});
+
+test('Camera supports a substantially larger zoom-out distance', async () => {
+  const source = await read('../src/main.js');
+  assert.match(source, /controls\.maxDistance = 150/);
+  assert.match(source, /new THREE\.Fog\('#b9d2df', 100, 350\)/);
+  assert.match(source, /PerspectiveCamera\([^\n]*, 500\)/);
+});
