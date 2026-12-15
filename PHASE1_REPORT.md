@@ -96,3 +96,23 @@ Implementierungs- und Deployment-Stand: `6a65f5bc1426c0c25010104018c5e2232fda6ad
 ## 9. Nächster Schritt
 
 Die Live-Szene manuell auf Desktop und Smartphone prüfen. Erst danach Phase 1 visuell als browsergetestet einstufen.
+
+## 10. UI- und Kamera-Anpassung
+
+**Änderungscommit:** `b5cdf4ae35d97b520be2188d98501a43fa17bc30`
+
+- Das Informationsmenü lässt sich jetzt über einen transparenten Hamburger-Button ein- und ausblenden.
+- Der Button sitzt links oben und berücksichtigt die Safe-Area-Abstände mobiler Geräte.
+- Der Menüstatus wird über `aria-expanded` und `aria-label` zugänglich bekanntgegeben.
+- Das Menü liegt unterhalb des Buttons und verschwindet vollständig, wenn es geschlossen wird.
+- Die maximale OrbitControls-Zoomdistanz wurde von 55 auf 150 erhöht.
+- Kamera-Far-Plane wurde auf 500 und die Nebelreichweite auf 100–350 angepasst, damit die Szene beim weiteren Herauszoomen nicht früh ausgeblendet wird.
+
+### Testdiagnose und Korrektur
+
+- Run `49673422050`: 6 Tests bestanden, 1 Test fehlgeschlagen.
+- Ursache: Die neue CSS-Prüfung erwartete `top` und `left` ohne Semikolon dazwischen, obwohl beide gültigen CSS-Deklarationen auf derselben Zeile standen. Die Anwendung selbst war davon nicht betroffen.
+- Test korrigiert: Positionierung wird nun über die beiden tatsächlichen CSS-Werte separat geprüft.
+- Korrigierter Run `49673515436`: 7 Tests erfolgreich, Produktionsbuild erfolgreich, Pages-Artefakt erfolgreich.
+- Deployment dieses korrigierten Builds: siehe Workflow-Status von Run `49673515436`.
+
