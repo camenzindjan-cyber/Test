@@ -8,6 +8,97 @@ function assertPositiveDimension(value, name) {
   }
 }
 
+function coordinateKey(x, y, z) {
+  const precision = 1e-6;
+  return [x, y, z].map((value) => Math.round(value / precision)).join(',');
+}
+
+/**
+ * Checks a triangle mesh after welding vertices by position.
+ * This catches open and non-manifold edges even when render vertices are
+ * duplicated for hard normals or separate material groups.
+ */
+export function inspectMeshTopology(mesh) {
+  if (!mesh?.isMesh || !mesh.geometry?.isBufferGeometry) {
+    throw new TypeError('Expected a THREE.Mesh with BufferGeometry.');
+  }
+
+  const geometry = mesh.geometry;
+  const positions = geometry.getAttribute('position');
+  if (!positions || positions.count < 3) {
+    return {
+      valid: false, vertexCount: positions?.count ?? 0, triangleCount: 0,
+      boundaryEdgeCount: 0, nonManifoldEdgeCount: 0,
+      degenerateTriangleCount: 0, duplicateTriangleCount: 0, invalidVertexCount: 1
+    };
+  }
+
+  const index = geometry.getIndex();
+  const vertexCount = index ? index.count : positions.count;
+  const triangleCount = Math.floor(vertexCount / 3);
+  const edges = new Map();
+  const faces = new Set();
+  let boundaryEdgeCount = 0;
+  let nonManifoldEdgeCount = 0;
+  let degenerateTriangleCount = 0;
+  let duplicateTriangleCount = 0;
+  let invalidVertexCount = vertexCount % 3;
+
+  const readVertex = (offset) => {
+    const sourceIndex = index ? index.getX(offset) : offset;
+    const x = positions.getX(sourceIndex);
+    const y = positions.getY(sourceIndex);
+    const z = positions.getZ(sourceIndex);
+    if (![x, y, z].every(Number.isFinite)) invalidVertexCount += 1;
+    return { key: coordinateKey(x, y, z), x, y, z };
+  };
+
+  for (let triangle = 0; triangle < triangleCount; triangle += 1) {
+    const vertices = [
+      readVertex(triangle * 3),
+      readVertex(triangle * 3 + 1),
+      readVertex(triangle * 3 + 2)
+    ];
+    const keys = vertices.map((vertex) => vertex.key);
+    if (new Set(keys).size !== 3) {
+      degenerateTriangleCount += 1;
+      continue;
+    }
+
+    const [a, b, c] = vertices;
+    const ab = new THREE.Vector3(b.x - a.x, b.y - a.y, b.z - a.z);
+    const ac = new THREE.Vector3(c.x - a.x, c.y - a.y, c.z - a.z);
+    if (ab.cross(ac).lengthSq() <= 1e-18) degenerateTriangleCount += 1;
+
+    const faceKey = [...keys].sort().join('|');
+    if (faces.has(faceKey)) duplicateTriangleCount += 1;
+    faces.add(faceKey);
+
+    for (const [start, end] of [[keys[0], keys[1]], [keys[1], keys[2]], [keys[2], keys[0]]]) {
+      const edgeKey = start < end ? `${start}|${end}` : `${end}|${start}`;
+      edges.set(edgeKey, (edges.get(edgeKey) ?? 0) + 1);
+    }
+  }
+
+  for (const count of edges.values()) {
+    if (count === 1) boundaryEdgeCount += 1;
+    else if (count !== 2) nonManifoldEdgeCount += 1;
+  }
+
+  return {
+    valid: invalidVertexCount === 0 && boundaryEdgeCount === 0 &&
+      nonManifoldEdgeCount === 0 && degenerateTriangleCount === 0 &&
+      duplicateTriangleCount === 0,
+    vertexCount: positions.count,
+    triangleCount,
+    boundaryEdgeCount,
+    nonManifoldEdgeCount,
+    degenerateTriangleCount,
+    duplicateTriangleCount,
+    invalidVertexCount
+  };
+}
+
 function createGableRoof(width, depth, wallHeight, roofHeight, color) {
   const halfWidth = width / 2;
   const halfDepth = depth / 2;
@@ -52,7 +143,8 @@ export function createBuildingGroup({
   roofType = 'gable',
   roofHeight = Math.max(0.8, height * 0.22),
   windowRows = 2,
-  windowColumns = 2
+  windowColumns = 2,
+  isReference = false
 }) {
   assertPositiveDimension(width, 'width');
   assertPositiveDimension(depth, 'depth');
@@ -65,9 +157,13 @@ export function createBuildingGroup({
   if (roofType === 'gable') assertPositiveDimension(roofHeight, 'roofHeight');
 
   const building = new THREE.Group();
-  building.name = 'procedural-building';
+  building.name = isReference ? 'reference-building' : 'procedural-building';
   building.position.set(x, 0, z);
-  building.userData = { kind: 'test-building', roofType, width, depth, height };
+  building.userData = {
+    kind: 'test-building', isReference, roofType, width, depth, height,
+    footprint: { minX: -width / 2, maxX: width / 2, minZ: -depth / 2, maxZ: depth / 2 },
+    wallBaseY: 0, wallTopY: height
+  };
 
   const walls = new THREE.Mesh(
     new THREE.BoxGeometry(width, height, depth),
@@ -77,6 +173,7 @@ export function createBuildingGroup({
   walls.position.y = height / 2;
   walls.castShadow = true;
   walls.receiveShadow = true;
+  walls.userData.role = 'closed-building-body';
   building.add(walls);
 
   if (roofType === 'gable') {
@@ -94,9 +191,7 @@ export function createBuildingGroup({
   }
 
   const windowMaterial = new THREE.MeshStandardMaterial({
-    color: '#8eb6c5',
-    roughness: 0.32,
-    metalness: 0.12
+    color: '#8eb6c5', roughness: 0.32, metalness: 0.12
   });
   const windowWidth = Math.min(0.72, width / Math.max(2, windowColumns + 1) * 0.55);
   const windowHeight = Math.min(0.82, height / Math.max(2, windowRows + 1) * 0.45);
@@ -126,32 +221,22 @@ export function inspectBuildingGeometry(building) {
   let invalidVertexCount = 0;
   let windowCount = 0;
   let roofCount = 0;
+  let wallTopology = null;
 
   building.traverse((object) => {
     if (!object.isMesh) return;
     meshCount += 1;
     if (object.name.startsWith('building-roof-')) roofCount += 1;
     if (object.name === 'building-window') windowCount += 1;
-
-    const positions = object.geometry?.getAttribute('position');
-    if (!positions) {
-      invalidVertexCount += 1;
-      return;
-    }
-    for (let index = 0; index < positions.count; index += 1) {
-      if (
-        !Number.isFinite(positions.getX(index)) ||
-        !Number.isFinite(positions.getY(index)) ||
-        !Number.isFinite(positions.getZ(index))
-      ) invalidVertexCount += 1;
+    if (object.name === 'building-walls') {
+      wallTopology = inspectMeshTopology(object);
+      invalidVertexCount += wallTopology.invalidVertexCount;
     }
   });
 
   return {
-    meshCount,
-    roofCount,
-    windowCount,
-    invalidVertexCount,
-    valid: meshCount >= 2 && roofCount === 1 && invalidVertexCount === 0
+    meshCount, roofCount, windowCount, invalidVertexCount, wallTopology,
+    valid: meshCount >= 2 && roofCount === 1 && wallTopology?.valid === true &&
+      invalidVertexCount === 0
   };
 }
