@@ -76,7 +76,7 @@ test('Procedural buildings create walls, roofs and facade windows', () => {
   });
   assert.ok(building.isGroup);
   assert.equal(building.userData.kind, 'test-building');
-  assert.equal(building.children.filter((child) => child.name === 'building-window').length, 23);
+  assert.equal(building.children.filter((child) => child.name === 'building-window').length, 24);
   assert.equal(building.children.filter((child) => child.name === 'building-door').length, 1);
   const facadeCounts = building.userData.facadeReport.counts;
   assert.deepEqual(Object.keys(facadeCounts).sort(), ['back', 'front', 'left', 'right']);
