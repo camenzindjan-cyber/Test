@@ -1,6 +1,6 @@
 # Miami 3D – Projektplan
 
-**Status:** Grundlagen dokumentiert; Engine-Prototyp als Nächstes  
+**Status:** Prototyp implementiert; Browserprüfung und Pages-Aktivierung offen  
 **Repository:** camenzindjan-cyber/Test  
 **Arbeitsbranch:** project/miami-3d-prototype  
 **Ausgangscommit:** 1569aa72fa6f520558a328a32e7001f6b45f47ff
@@ -40,21 +40,24 @@ Die genaue Abdeckung und Auflösung werden nach Verfügbarkeit und Lizenz der Ge
 - main bleibt unverändert; keine Merges, Releases oder Veröffentlichungen ohne ausdrückliche Freigabe.
 - Ausschliesslich GitHub-hosted Runner.
 - Workflow-Berechtigungen minimal halten; keine Tokens oder Passwörter im Quellcode.
-- CI und Deployment trennen. Pages-Workflow typischerweise mit contents: read, pages: write und id-token: write.
+- CI und Deployment trennen. Pages-Workflow verwendet gezielte Berechtigungen für Pages und OIDC.
 - Datenquellen, Attribution, Lizenz, Caching und Offline-Rechte vor Verwendung prüfen.
 - Vor Änderungen Branch, Dateien, Workflows und Logs untersuchen.
 - Vollständige Änderungen und tatsächliche Testergebnisse dokumentieren.
 
 ## Phasen
-1. Anforderungen und Projektbasis – dokumentiert.
-2. Engine-Auswahl durch Machbarkeitstest – offen.
-3. Verzeichnisstruktur und Architektur – offen.
-4. Minimaler Miami-Kartenprototyp mit freier Kamera – offen.
-5. Gebäude-/Gelände-/Wasserdaten integrieren – offen.
-6. Verkehr, Passanten und Animationen – offen.
-7. Mobile und Performance-Optimierung – offen.
-8. CI, Browser-Tests und GitHub-Pages-Deployment – offen.
-9. HTML5-/ZIP-Export und itch.io-Prüfung – offen.
+| Phase | Inhalt | Status |
+|---|---|---|
+| 1 | Anforderungen und Projektbasis | Dokumentiert |
+| 2 | Engine-Auswahl durch Machbarkeitstest | CesiumJS-Prototyp erstellt; Browserprüfung offen |
+| 3 | Verzeichnisstruktur und Architektur | Grundstruktur angelegt; endgültige Architektur offen |
+| 4 | Minimale Miami-Kartenansicht und Kamera | Implementiert; Browserprüfung offen |
+| 5 | Miami-Geodaten-Grundlage | Quellen identifiziert; konkrete Datensätze offen |
+| 6 | Gebäude-/Gelände-/Wasserdaten integrieren | Offen |
+| 7 | Verkehr, Passanten und Animationen | Offen |
+| 8 | Mobile und Performance-Optimierung | Offen |
+| 9 | CI und GitHub-Pages-Testdeployment | CI erfolgreich; Pages einmalig noch zu aktivieren |
+| 10 | HTML5-/ZIP-Export und itch.io-Prüfung | Offen |
 
 ## Abnahmekriterien für den ersten Prototyp
 - Miami-Ansicht startet im Browser.
@@ -64,5 +67,16 @@ Die genaue Abdeckung und Auflösung werden nach Verfügbarkeit und Lizenz der Ge
 - Build läuft reproduzierbar.
 - Desktop- und Smartphone-Verhalten wird tatsächlich geprüft.
 
-## Statusregeln
-Implementiert, statisch geprüft, automatisch getestet, browser-getestet, GitHub-getestet und veröffentlicht werden getrennt ausgewiesen. Keine Prüfung gilt als bestanden, wenn sie nicht ausgeführt und ausgewertet wurde.
+## Aktueller Nachweis
+- Prototyp-Code und UI gespeichert.
+- GitHub-CI Run 49664695030 erfolgreich: Syntaxprüfung und vier statische Smoke-Tests.
+- GitHub-Pages Build-Job in Run 49664824556 erfolgreich; Artefakt hochgeladen.
+- Pages-Deploy-Job fehlgeschlagen, da Pages im Repository noch nicht aktiviert war; keine Veröffentlichung erfolgt.
+- Browser-Tests noch nicht durchgeführt.
+- main blieb unverändert; kein Merge und keine itch.io-Veröffentlichung.
+
+## Nächste Schritte
+1. In Repository Settings → Pages die Source auf GitHub Actions setzen.
+2. Pages-Workflow erneut ausführen und Deployment nachweisen.
+3. Browser-Test in Chromium, Firefox und WebKit durchführen.
+4. Danach echte Miami-Geodaten anhand DATA_SOURCES.md auswählen und lizenzrechtlich prüfen.
