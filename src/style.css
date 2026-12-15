@@ -35,7 +35,7 @@ button:hover { background: #304b5b; }
 button:focus-visible { outline: 2px solid #b9d8e8; outline-offset: 3px; }
 noscript { position: absolute; z-index: 3; right: 16px; bottom: 16px; padding: 12px; background: #101820; }
 @media (max-width: 600px) {
-  .hud { top: 12px; left: 12px; width: min(310px, calc(100vw - 24px)); padding: 15px; }
+  .menu-toggle { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }\n  .hud { top: 68px; left: 12px; width: min(310px, calc(100vw - 24px)); padding: 15px; }
   .legend { gap: 9px; }
   .help { margin: 12px 0; }
 }
