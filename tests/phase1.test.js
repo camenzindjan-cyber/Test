@@ -100,3 +100,23 @@ test('Building generator rejects invalid dimensions and unsupported roof types',
 test('Geometry inspection rejects non-groups', () => {
   assert.throws(() => inspectBuildingGeometry(new THREE.Mesh()), /THREE.Group/);
 });
+
+test('Phase 3 exposes mobile viewport, fullscreen and keyboard controls', async () => {
+  const html = await read('../index.html');
+  const css = await read('../src/style.css');
+  const source = await read('../src/main.js');
+  assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /id="fullscreen-toggle"/);
+  assert.match(source, /controls\.touches\.ONE = THREE\.TOUCH\.ROTATE/);
+  assert.match(source, /controls\.touches\.TWO = THREE\.TOUCH\.DOLLY_PAN/);
+  assert.match(source, /controls\.listenToKeyEvents\(window\)/);
+  assert.match(source, /app\.requestFullscreen/);
+  assert.match(source, /app-fullscreen/);
+  assert.match(css, /height: 100dvh/);
+});
+
+test('Phase 3 responds to orientation and visual viewport changes', async () => {
+  const source = await read('../src/main.js');
+  assert.match(source, /addEventListener\('orientationchange', resize\)/);
+  assert.match(source, /visualViewport\?\.addEventListener\('resize', resize\)/);
+});
