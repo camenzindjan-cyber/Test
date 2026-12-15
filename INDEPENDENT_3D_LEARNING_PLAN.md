@@ -85,7 +85,7 @@ Diese Qualitätsphase hat Vorrang vor weiteren Funktions- oder Szenenerweiterung
 
 **Lernziel:** Ein belastbares Verfahren für hochwertige, überprüfbare 3D-Objekte entwickeln, bevor die Szene vergrössert oder weitere Funktionen ergänzt werden.
 
-**Status:** Schritt 1 – Gebäudekörper/Grundgeometrie implementiert; GitHub-Actions-Tests 15/15 bestanden und Produktionsbuild erfolgreich. GitHub Pages Deployment der aktuellen Referenzgebäude-Kennzeichnung erfolgreich. Visuelle Prüfung und Freigabe des Referenzgebäudes stehen aus. Nächster Schritt nach Sichtprüfung: Fassaden.
+**Status:** Schritt 1 – Gebäudekörper/Grundgeometrie implementiert und geprüft (15/15 Tests). Schritt 2 – Fassadenfenster auf allen vier Seiten und eine Eingangstür implementiert; automatische Prüfung läuft. Sichtprüfung bleibt offen. Fenster und Tür sind derzeit aufgesetzte Elemente, noch keine ausgeschnittenen Wandöffnungen.
 
 ### Phase 3 – Steuerung und Benutzeroberfläche
 
