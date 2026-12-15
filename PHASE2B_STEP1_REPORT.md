@@ -23,7 +23,7 @@ Die Prüfung validiert den Wandkörper auf Kanteninzidenz und Dreiecksgrundbedin
 - Automatische Tests: 15/15 bestanden, 0 fehlgeschlagen.
 - Produktionsbuild: erfolgreich.
 - Pages-Artefakt: erfolgreich erstellt.
-- Deployment-Job `153015652276`: beim letzten Statusabruf noch in Bearbeitung.
+- Deployment-Job `153015652276`: erfolgreich abgeschlossen.
 - Ein vorheriger Lauf [49676706265](https://github.com/camenzindjan-cyber/Test/actions/runs/49676706265) hat Tests, Build und Deployment erfolgreich abgeschlossen; die abschliessende Kennzeichnung des Referenzgebäudes kam danach.
 - Browser-/iPhone-Sichtprüfung der neuen Geometrie: offen.
 
