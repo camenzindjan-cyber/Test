@@ -1,4 +1,4 @@
-name: Phase 1 – 3D learning world
+name: 3D learning world – geometry and regression checks
 
 on:
   push:
