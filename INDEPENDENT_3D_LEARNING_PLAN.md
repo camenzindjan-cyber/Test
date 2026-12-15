@@ -2,7 +2,7 @@
 
 **Repository:** `camenzindjan-cyber/Test`  
 **Arbeitsbranch:** `learning/independent-3d-foundation`  
-**Status:** Phase 1 implementiert und über GitHub Pages veröffentlicht; 5 automatische Tests, Produktionsbuild und Deployment erfolgreich; manuelle Browser- und Geräteprüfung noch offen.
+**Status:** Phase 1–3 als Grundlage implementiert und über GitHub Pages veröffentlicht; Phase 3: 13 automatische Tests, Produktionsbuild und Deployment erfolgreich. Die mobile Bedienung wurde vom Nutzer visuell auf dem iPhone bestätigt; Touch-Details und Vollbild bleiben separat praktisch zu prüfen. Vor weiteren Funktionsausbauten hat die Perfektionierung der 3D-Objekte und Gebäude Vorrang.
 
 ## 1. Zweck
 
@@ -47,6 +47,46 @@ Diese Isolation hat Vorrang vor Bequemlichkeit, Wiederverwendung und vermeintlic
 
 **Lernziel:** Verstehen, wie 3D-Objekte aufgebaut und überprüft werden.
 
+### Phase 2B – Qualitätsausbau der 3D-Objekte und Gebäude (nächste Priorität)
+
+Diese Qualitätsphase hat Vorrang vor weiteren Funktions- oder Szenenerweiterungen. Die bisherige Testwelt enthält einfache prozedurale Gebäude als Ausgangsbasis. Bevor weitere Gebäudevarianten oder umfangreiche Szenenfunktionen ergänzt werden, wird ein einzelnes Referenzgebäude vollständig ausgearbeitet und geprüft.
+
+**Verbindliche Reihenfolge:**
+
+1. **Gebäudekörper und Grundgeometrie**
+   - Saubere, nachvollziehbare Grundrisse und Gebäudehöhen.
+   - Geschlossene Wandflächen und korrekte Gebäudeecken.
+   - Konsistente Massangaben und stabile Geometrieerzeugung.
+2. **Fassaden**
+   - Fenster und Türen auf allen vorgesehenen Gebäudeseiten.
+   - Korrekte Positionierung, Abstände und Proportionen.
+   - Saubere Anschlüsse ohne sichtbare Durchdringungen oder offene Wandflächen.
+3. **Dachsystem**
+   - Flach-, Sattel- und danach weitere Dachformen.
+   - Dachüberstände, Traufen, Ortgänge und Firste.
+   - Saubere Dach-Wand-Anschlüsse und passende Dachflächen.
+4. **Bauteile und Details**
+   - Erst nach stabiler Grundgeometrie: Schornsteine, Balkone, Fensterrahmen, Türdetails und weitere Bauteile.
+5. **Weitere Szenenobjekte**
+   - Strasse, Strassenränder, Bordsteine, Gehwege und weitere Objekte erst nach Freigabe des Referenzgebäudes verbessern.
+6. **Technische Qualitätsprüfung**
+   - Vertex- und Index-Gültigkeit, Dreiecksflächen und Normalen prüfen.
+   - Offene und nicht-manifold Kanten, doppelte Flächen und degenerierte Dreiecke erkennen.
+   - Selbstüberschneidungen, Dach-Wand-Verbindungen und sichtbare Lücken untersuchen.
+   - Visuelle Prüfung aus mehreren Blickwinkeln und auf mobilen Geräten.
+
+**Referenzgebäude als Qualitätsgate:**
+- Zuerst genau ein Referenzgebäude fertigstellen.
+- Geometrie- und Sichtprüfungen für dieses Gebäude ausführen und dokumentieren.
+- Erkannte Fehlerursachen beheben und Regressionstests ergänzen.
+- Erst wenn das Referenzgebäude die vereinbarten Prüfungen besteht und visuell bestätigt wurde, den Generator auf weitere Gebäudevarianten ausweiten.
+
+**Wichtige Abgrenzung:** Die derzeitige Funktion `inspectBuildingGeometry` prüft nur grundlegende Strukturbedingungen und endliche Vertex-Koordinaten. Sie ist keine vollständige Mesh-, Topologie-, Volumen- oder Sichtprüfung. Diese Grenzen dürfen nicht als bereits gelöste Qualitätsmerkmale dargestellt werden.
+
+**Lernziel:** Ein belastbares Verfahren für hochwertige, überprüfbare 3D-Objekte entwickeln, bevor die Szene vergrössert oder weitere Funktionen ergänzt werden.
+
+**Status:** Geplant – nächste Entwicklungspriorität.
+
 ### Phase 3 – Steuerung und Benutzeroberfläche
 
 - Maus- und Tastatursteuerung.
@@ -55,6 +95,8 @@ Diese Isolation hat Vorrang vor Bequemlichkeit, Wiederverwendung und vermeintlic
 - Vollbildmodus und einfache Bedienelemente.
 
 **Lernziel:** Eine verständliche und zuverlässige Bedienung schaffen.
+
+**Status:** Grundfunktionen implementiert und über GitHub Actions getestet (13/13 Tests, Build und Pages-Deployment erfolgreich). Praktische Touch- und Vollbildprüfung auf iOS bleibt teilweise offen. Weitere UI-Ausbauschritte haben bis zum Abschluss der Qualitätsphase 2B keine Priorität.
 
 ### Phase 4 – Materialien und Beleuchtung
 
@@ -152,8 +194,10 @@ Aus abgeschlossenen Arbeiten entsteht eine projektunabhängige Checkliste für g
 - Minimale Workflow-Berechtigungen.
 - Keine Änderungen an anderen Repositories im Rahmen dieses Lernprojekts.
 
-## 10. Erster Umsetzungsschritt
+## 10. Aktueller nächster Umsetzungsschritt
 
-Nach Hinterlegung und Prüfung dieses Plans wird ausschließlich in diesem Branch eine minimale, neutrale 3D-Testwelt vorbereitet. Vorher werden Projektstruktur und vorhandene Dateien nochmals geprüft. Die erste Umsetzung enthält nur die für die Szene notwendigen Komponenten und einen passenden einfachen Test.
+Die neutrale 3D-Testwelt, der prozedurale Gebäudegenerator und die grundlegende mobile Bedienung sind bereits vorhanden. Der nächste Auftrag ist deshalb nicht der erneute Aufbau der Testwelt, sondern Phase 2B: Qualitätsausbau eines einzelnen Referenzgebäudes.
 
-**Wichtig:** Dieser Plan beschreibt das Vorgehen. Er behauptet nicht, dass die 3D-Testwelt bereits implementiert oder getestet wurde.
+Vor Beginn werden Repository, Branch, aktueller Commit, betroffene Dateien und vorhandene Tests erneut geprüft. Danach werden zuerst Grundkörper und Fassaden des Referenzgebäudes verbessert, anschliessend Dächer und Anschlüsse. Die automatische Qualitätsprüfung wird passend zu den tatsächlich implementierten Prüfungen erweitert. Weitere Gebäude und Szenenobjekte werden erst nach erfolgreicher Prüfung des Referenzgebäudes ausgebaut.
+
+**Wichtig:** Der Plan legt die nächste Priorität fest. Er behauptet nicht, dass die geplanten Qualitätsverbesserungen bereits implementiert oder getestet wurden.
