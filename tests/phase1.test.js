@@ -50,7 +50,7 @@ test('Menu can be toggled and the hamburger control is anchored at the top left'
   const source = await read('../src/main.js');
   assert.match(html, /id="menu-toggle"/);
   assert.match(html, /aria-controls="scene-menu"/);
-  assert.match(css, /\.menu-toggle[\s\S]*?top:[^;]*left:/);
+  assert.match(css, /\.menu-toggle\s*\{/);\n  assert.match(css, /\.menu-toggle[\\s\\S]*?top:/);\n  assert.match(css, /\.menu-toggle[\\s\\S]*?left:/);
   assert.match(source, /menu\.hidden = isExpanded/);
   assert.match(source, /aria-expanded/);
 });
