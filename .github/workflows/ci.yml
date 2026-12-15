@@ -1,0 +1,43 @@
+name: CI – erster automatischer Test
+
+on:
+  push:
+    branches:
+      - "learning/**"
+    paths:
+      - ".github/workflows/ci.yml"
+      - "src/**"
+      - "tests/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/ci.yml"
+      - "src/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: first-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shell-test:
+    name: Syntax und Funktion pruefen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Quellcode auschecken
+        uses: actions/checkout@v4
+
+      - name: Bash-Syntax pruefen
+        shell: bash
+        run: |
+          bash -n src/hello.sh
+          bash -n tests/test_hello.sh
+
+      - name: Automatischen Funktionstest ausfuehren
+        shell: bash
+        run: bash tests/test_hello.sh
