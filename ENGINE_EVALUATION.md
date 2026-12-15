@@ -1,139 +1,147 @@
-# Technische Bewertung – 3D-Engine und Kartenarchitektur
+# Technische Bewertung – Engine für die Miami-3D-Karte
 
-**Projekt:** Neue browserbasierte 3D-Karte  
+**Projekt:** Neue Miami-3D-Karte  
 **Repository:** `camenzindjan-cyber/Test`  
 **Branch:** `project/3d-map-foundation-plan`  
-**Status:** Recherche abgeschlossen, Architekturentscheidung vorläufig  
+**Status:** Recherche durchgeführt, Engine noch nicht endgültig freigegeben  
 **Datum:** 2026-12-15
 
-## 1. Ausgangslage
+## 1. Projektanforderungen
 
-Das Ziel ist eine eigenständige 3D-Kartenanwendung mit Geodaten, Gelände, detaillierten eigenen 3D-Objekten, Desktop-/Touch-Steuerung und statischem HTML5-/ZIP-Export.
+Der geplante Kartenbereich umfasst Downtown, Brickell, Bayside, Miami Beach/South Beach/Ocean Drive, Wynwood, Little Havana, Hafen, Küste und Biscayne Bay.
 
-Die Engine muss nicht nur 3D-Objekte zeichnen, sondern auch grosse geografische Bereiche, Koordinaten, Kartenbewegung und Daten-Streaming sinnvoll unterstützen.
+Wichtige Anforderungen sind:
+- freie 3D-Kameraführung;
+- grosse städtische Geodatenbereiche;
+- detaillierte eigene Gebäude- und Dachgeometrien;
+- Gelände, Küste und animiertes Wasser;
+- Verkehr, Passanten und Tag-/Nachtbeleuchtung;
+- Streaming, LOD, Instancing und mobile Performance;
+- statisches Hosting und HTML5-/ZIP-Ausgabe.
 
-## 2. Bewertete Kandidaten
+## 2. Kandidaten
 
-### A. MapLibre GL JS
+### A. CesiumJS
+
+**Stärken**
+- Speziell für geospatiale 3D-Globen und Karten entwickelt.
+- Unterstützt 3D Tiles, Photogrammetrie, Punktwolken, Gelände, Bild- und Vektordaten.
+- Für grosse geografische Datenmengen und WGS84-Koordinaten ausgelegt.
+- Freie Kameraführung und Desktop-/Mobilanwendungen.
+- Apache-2.0-Lizenz; Cesium ion ist optional, eigene oder andere Datenquellen sind möglich.
+
+**Grenzen**
+- Die Datenbeschaffung, Aufbereitung, Kachelung und Bereitstellung grosser Datensätze bleiben eigene Aufgaben.
+- Für lokale Daten ist ein HTTP-Server in der Regel zuverlässiger als `file://`; die offizielle Offline-Anleitung empfiehlt einen lokalen Server.
+- Individuelle Stadtobjekte und Animationen benötigen eine saubere eigene Daten- und Szenenarchitektur.
+
+**Eignung:** Sehr guter Kandidat als primäre Engine für eine grossflächige geografische 3D-Karte mit freier Kamera und Streaming.
+
+### B. MapLibre GL JS
 
 **Stärken**
 - Speziell für interaktive Webkarten und Vektor-Kacheln entwickelt.
-- GPU-beschleunigte Darstellung im Browser.
+- GPU-beschleunigte Kartendarstellung.
 - Unterstützt Globe-Projektion, 3D-Terrain und extrudierte Gebäude.
-- Custom Layers können direkt in den Karten-Renderkontext integriert werden; 3D-Custom-Layers können den Tiefenpuffer gemeinsam nutzen.
+- Custom Layers können direkt in den Karten-Renderkontext integriert werden.
 - BSD-3-Clause-Lizenz.
 
 **Grenzen**
-- Für hochdetaillierte, individuell erzeugte Gebäudemeshes und komplexe 3D-Szenen ist eine zusätzliche 3D-Rendering-Schicht sinnvoll.
-- Eigene Custom Layers müssen den gemeinsamen WebGL-Kontext korrekt behandeln, einschliesslich Context-Verlust und Wiederherstellung.
-- Kartenstile, Vektor-/Höhenkacheln und Datenanbieter sind separate Abhängigkeiten mit eigenen Nutzungsbedingungen.
+- Kamera und Darstellung bleiben stärker an eine Kartenansicht gebunden als bei einer vollwertigen 3D-Szene.
+- Für sehr individuelle Gebäude, Dächer, Fassaden, Effekte und freie 3D-Szenen ist eine zusätzliche Rendering-Schicht erforderlich.
+- Custom Layers müssen den gemeinsamen WebGL-Kontext und dessen Wiederherstellung korrekt behandeln.
 
-**Eignung:** Sehr gut als geografische Karten- und Kamera-Grundlage.
+**Eignung:** Gute Alternative, wenn die Anwendung primär eine interaktive Karte mit 3D-Überlagerungen statt einer frei navigierbaren 3D-Welt sein soll.
 
-### B. Three.js
+### C. Three.js
 
 **Stärken**
 - Flexible 3D-Szenen, Meshes, Materialien, Beleuchtung, Schatten und Animationen.
-- Geeignet für vollständig eigene Gebäude-, Dach-, Fassaden- und Geländegeometrie.
-- WebGL-2-Renderer ist dokumentiert und weiterhin gepflegt.
+- Sehr gut für eigene Gebäude, Dächer, Fassaden, Fahrzeuge, Vegetation und Wasser.
+- WebGL-2-Renderer ist dokumentiert und gepflegt.
 - WebGPURenderer kann WebGPU nutzen und auf WebGL 2 zurückfallen.
 - MIT-Lizenz.
 
 **Grenzen**
-- Keine vollständige Kartenplattform: Koordinatenprojektion, Kartenkacheln, Geodaten-Streaming und geografische Kamera müssen selbst oder über zusätzliche Module umgesetzt werden.
-- WebGPURenderer ist laut offizieller Dokumentation weiterhin experimentell; bestimmte ältere Shader- und Postprocessing-Ansätze sind nicht kompatibel.
-- Ein reines Three.js-Projekt würde mehr eigene Karteninfrastruktur erfordern.
+- Keine vollständige Kartenplattform: Koordinatensystem, Kartenprojektion, Geodaten-Kachelung, Terrain-Streaming und geografische Kamera müssten selbst entwickelt oder ergänzt werden.
+- WebGPURenderer ist laut offizieller Dokumentation weiterhin experimentell; WebGPU darf nicht vorausgesetzt werden.
 
-**Eignung:** Sehr gut für die individuelle 3D-Geometrie und visuelle Darstellung.
+**Eignung:** Sehr gut als 3D-Rendering-Schicht oder für eine vollständig selbst entwickelte 3D-Szene, aber allein mit erheblichem Zusatzaufwand für die Geodatenbasis.
 
-### C. CesiumJS
+## 3. Vergleich
 
-**Stärken**
-- Speziell für präzise geospatiale 3D-Globen und Karten entwickelt.
-- 3D Tiles, Photogrammetrie, Punktwolken, Gelände, Bild- und Vektordaten.
-- Für sehr grosse geografische Datenmengen und WGS84-Globus ausgelegt.
-- Desktop und mobile Geräte werden als Zielplattformen genannt.
-- Apache-2.0-Lizenz; Cesium ion ist ein optionaler Dienst, nicht die einzige mögliche Datenquelle.
-
-**Grenzen**
-- Stärker auf Globus-/Geodaten-Visualisierung ausgerichtet als auf eine vollständig individuell gestaltete lokale 3D-Szene.
-- Für lokale Offline-Daten und lokale Browserausführung ist ein HTTP-Server in der Regel zuverlässiger als `file://`; die offizielle Offline-Anleitung empfiehlt für lokale Daten einen lokalen Server.
-- Die Datenbeschaffung, Kachelung und Bereitstellung grosser 3D-Tiles-Datensätze bleiben eigene Aufgaben.
-
-**Eignung:** Besonders gut, wenn ein globaler Globus, grosse 3D-Tiles-Datensätze oder Photogrammetrie im Mittelpunkt stehen.
-
-## 3. Vergleich nach Projektanforderungen
-
-| Kriterium | MapLibre GL JS | Three.js | CesiumJS |
+| Kriterium | CesiumJS | MapLibre GL JS | Three.js |
 |---|---|---|---|
-| Interaktive Kartenbasis | Sehr gut | Muss aufgebaut werden | Sehr gut |
-| Vektor-Kartenkacheln | Nativ | Zusatzentwicklung | Über Datenquellen/Erweiterungen |
-| 3D-Terrain | Nativ über Terrainquellen | Eigene Implementierung | Nativ |
-| Eigene komplexe Meshes | Custom Layer / Zusatzschicht | Sehr gut | Möglich, aber nicht primärer Schwerpunkt |
-| 3D Tiles / Photogrammetrie | Nicht Kernfunktion | Zusatzimplementierung | Sehr gut |
-| Mobile/Web | Ja | Ja, abhängig von Szenenlast | Ja |
-| Statisches Hosting | Ja, mit passenden Datenquellen | Ja | Ja, mit passenden Assets |
-| Offline-/ZIP-Ausgabe | Mit lokal gebündelten Daten möglich | Mit lokal gebündelten Daten möglich | Möglich, lokale Daten benötigen häufig lokalen HTTP-Server |
-| Lizenz | BSD-3-Clause | MIT | Apache-2.0 |
+| Geospatiale 3D-Karte | Sehr gut | Sehr gut | Eigenentwicklung |
+| Freie 3D-Kamera | Sehr gut | Kartenorientiert | Sehr gut |
+| 3D Tiles / Photogrammetrie | Nativ | Nicht Kernfunktion | Zusatzentwicklung |
+| Vektor-Kartenkacheln | Datenquellen / Integrationen | Nativ | Zusatzentwicklung |
+| Eigene komplexe Meshes | Möglich | Custom Layer / Zusatzschicht | Sehr gut |
+| Gelände | Nativ | Terrainquellen | Eigenentwicklung |
+| Animationen / Spezialeffekte | Möglich | Custom Layer | Sehr gut |
+| Lizenz | Apache-2.0 | BSD-3-Clause | MIT |
+| Statisches Hosting | Ja, mit passenden Assets | Ja | Ja |
 
-## 4. Vorläufige Architektur-Empfehlung
+## 4. Vorläufige Empfehlung für Miami
 
-**Empfehlung zur Prototyp-Prüfung: MapLibre GL JS + Three.js als kombinierte Architektur.**
+**CesiumJS soll als erste Haupt-Engine im Machbarkeitstest geprüft werden.**
 
-Aufgabenteilung:
-- MapLibre: geografische Karte, Kartenkamera, Koordinatenbezug, Karteninteraktion und Terrain-/Vektordaten-Layer.
-- Three.js: eigene Gebäude- und Dachgeometrien, Fassaden, individuelle Materialien, Vegetation und weitere frei gestaltete 3D-Objekte.
-- Gemeinsame Custom-Layer-Integration: 3D-Objekte werden mit dem Kartenkoordinatensystem und der Kartenkamera synchronisiert.
+Begründung:
+- Der Umfang umfasst mehrere Stadtteile und Küstenbereiche, nicht nur eine einzelne kleine Szene.
+- Eine freie 3D-Kameraführung ist ausdrücklich gewünscht.
+- Terrain, geospatiale Koordinaten und Streaming sind zentrale Anforderungen.
+- 3D Tiles ermöglichen eine skalierbare Bereitstellung grosser 3D-Datensätze.
 
-Diese Kombination verbindet eine fertige Kartenbasis mit einer flexiblen 3D-Engine. Sie ist eine Empfehlung für einen kleinen Machbarkeitsprototyp, noch keine endgültig bestätigte Architektur.
+Three.js wird zunächst nicht zusätzlich eingebunden. Eigene Geometrien und Animationen werden zuerst mit den CesiumJS-eigenen Möglichkeiten prototypisch umgesetzt. Eine zusätzliche Three.js-Schicht wird nur dann ergänzt, wenn ein konkreter Funktions- oder Performancebedarf nachgewiesen ist.
 
-**CesiumJS bleibt Alternative**, falls der erste Prototyp zeigt, dass globale Koordinatengenauigkeit, grosse 3D-Tiles-Datensätze oder Photogrammetrie wichtiger sind als die maximale Freiheit einer lokal entwickelten 3D-Szene.
+MapLibre bleibt Alternative, falls die Tests zeigen, dass eine kartenorientierte Kamera und Vektorkachel-Architektur für die gewünschte Darstellung ausreichen und einfacher zu betreiben sind.
 
-Ein reines Three.js-Projekt wird vorerst nicht bevorzugt, weil dann Kartenprojektion, Kachelmanagement, geografische Navigation und Daten-Streaming zusätzlich entwickelt werden müssten.
+Diese Empfehlung ist noch keine endgültige Architekturfreigabe.
 
-## 5. Technische Risiken und Prüfaufträge
+## 5. Machbarkeitstest
 
-Vor der endgültigen Engine-Freigabe sind diese Punkte praktisch zu prüfen:
+Der erste Prototyp soll klein bleiben und folgende Punkte nachweisen:
 
-1. MapLibre-Kamera und Three.js-Camera-Matrix korrekt synchronisieren.
-2. Tiefenpuffer und Renderreihenfolge zwischen Karten- und 3D-Layern prüfen.
-3. WebGL-Kontextverlust und Wiederherstellung behandeln.
-4. WebGL-2-Unterstützung in den Zielbrowsern prüfen; WebGPU nicht voraussetzen.
-5. Eine kleine 3D-Szene mit eigenem Mesh, Textur und Schatten darstellen.
-6. Performance auf einem Desktop und einem Smartphone messen.
-7. Build und Assets lokal sowie auf GitHub Pages laden.
-8. ZIP-Struktur für itch.io prüfen.
-9. Karten-, Höhen- und Gebäudedatenanbieter sowie deren Lizenz, Attribution, Caching und Offline-Rechte separat bewerten.
+1. CesiumJS startet in einer eigenständigen HTML-Anwendung.
+2. Miami wird mit einem nachvollziehbaren Kartenmittelpunkt angezeigt.
+3. Kamera kann frei bewegt, gedreht und gezoomt werden.
+4. Ein selbst erzeugtes 3D-Testgebäude mit eigener Geometrie und Material wird platziert.
+5. Eine einfache Wasserfläche oder Küstenreferenz wird dargestellt.
+6. WebGL-Kontextverlust wird erkannt und verständlich behandelt.
+7. Browserstart und Ressourcenladen funktionieren auf Desktop und Smartphone.
+8. Ein statischer Build kann auf GitHub Pages bereitgestellt werden.
+9. ZIP-Export enthält alle notwendigen Dateien.
+
+Erst nach diesen Prüfungen wird die Engine endgültig festgelegt.
 
 ## 6. Export- und Offline-Hinweis
 
-Ein ZIP mit `index.html` im Hauptverzeichnis ist für itch.io HTML5 geeignet, wenn alle erforderlichen Laufzeitdateien enthalten sind und die Anwendung über HTTP(S) funktioniert.
+Ein HTML5-ZIP mit `index.html` im Hauptverzeichnis kann auf itch.io über HTTP(S) laufen, wenn alle benötigten Dateien enthalten sind.
 
-Das direkte Öffnen von `index.html` über `file://` ist bei modernen Browsern wegen Sicherheitsregeln für ES-Module, Worker und lokale Datenzugriffe nicht zuverlässig garantiert. Daher definieren wir zwei lokale Betriebsarten:
-- bevorzugt: vollständig statischer Build, der über einen kleinen lokalen HTTP-Server gestartet wird;
-- optional: echter `file://`-Start nur dann, wenn der spätere Build ohne blockierte lokale Ressourcen auskommt und in den Zielbrowsern getestet wurde.
+Das direkte Öffnen über `file://` ist wegen Browser-Sicherheitsregeln für lokale Module, Worker und Datenzugriffe nicht zuverlässig garantiert. Für lokale Tests wird deshalb zusätzlich ein einfacher lokaler HTTP-Startweg vorgesehen.
 
-GitHub Pages und itch.io verwenden denselben reproduzierbaren Build. Datenquellen und externe Kachelserver können dennoch eine Internetverbindung benötigen; Offline-Fähigkeit setzt die ausdrückliche Erlaubnis und lokale Mitlieferung der Daten voraus.
+Echte Offline-Fähigkeit setzt voraus, dass Terrain-, Bild-, Gebäude- und sonstige Daten lokal mitgeliefert werden dürfen. Datenanbieter und Lizenzen müssen vorab geprüft werden.
 
 ## 7. Quellen
 
-- MapLibre GL JS Dokumentation: https://maplibre.org/maplibre-gl-js/docs/
-- MapLibre CustomLayerInterface: https://maplibre.org/maplibre-gl-js/docs/API/interfaces/CustomLayerInterface/
-- MapLibre 3D Terrain Beispiel: https://maplibre.org/maplibre-gl-js/docs/examples/3d-terrain/
-- MapLibre GL JS Repository und BSD-3-Clause-Lizenz: https://github.com/maplibre/maplibre-gl-js
-- Three.js WebGLRenderer-Dokumentation: https://threejs.org/docs/pages/WebGLRenderer
-- Three.js WebGPURenderer-Dokumentation: https://threejs.org/manual/pages/webgpurenderer
-- Three.js MIT-Lizenz: https://threejs.org/license/
 - CesiumJS Funktionen und Lizenz: https://cesium.com/platform/cesiumjs
 - CesiumJS Offline-Anleitung: https://github.com/CesiumGS/cesium/blob/main/Documentation/OfflineGuide/README.md
+- CesiumJS Version und Paketinformationen: https://github.com/CesiumGS/cesium/blob/main/package.json
+- MapLibre GL JS Dokumentation: https://maplibre.org/maplibre-gl-js/docs/
+- MapLibre CustomLayerInterface: https://maplibre.org/maplibre-gl-js/docs/API/interfaces/CustomLayerInterface/
+- MapLibre 3D Terrain: https://maplibre.org/maplibre-gl-js/docs/examples/3d-terrain/
+- MapLibre Repository und Lizenz: https://github.com/maplibre/maplibre-gl-js
+- Three.js WebGLRenderer: https://threejs.org/docs/pages/WebGLRenderer
+- Three.js WebGPURenderer: https://threejs.org/manual/pages/webgpurenderer
+- Three.js Lizenz: https://threejs.org/license/
 
-## 8. Ergebnis und Status
+## 8. Ergebnisstatus
 
-- Recherche: durchgeführt anhand der offiziellen Dokumentationen und Repositories.
-- Statische Projektprüfung: Repository-Struktur und vorhandene Workflows wurden gelesen.
-- Implementierung: keine Engine installiert und keine Anwendungscode-Dateien verändert.
-- Automatische Tests: für diese Recherche nicht ausgeführt.
+- Recherche anhand offizieller Dokumentationen und Repositories: durchgeführt.
+- Projektstruktur und bestehende Workflows: geprüft.
+- Implementierung: keine Engine installiert, kein Anwendungscode geändert.
+- Automatische Tests: nicht ausgeführt.
 - Browser-Tests: nicht ausgeführt.
-- GitHub-Deployment: nicht eingerichtet.
+- Deployment: nicht eingerichtet.
 
-**Nächster Schritt:** Eine minimale MapLibre-/Three.js-Probe mit einer Kartenfläche, einem eigenen 3D-Testgebäude und einer Kamera erstellen. Erst nach Desktop-/Mobilprüfung wird die Architektur endgültig festgelegt.
+**Nächster Schritt:** Minimalen CesiumJS-Prototyp mit Miami-Ansicht, freier Kamera und einem selbst erzeugten 3D-Testgebäude erstellen. Erst danach die Engine verbindlich freigeben.
