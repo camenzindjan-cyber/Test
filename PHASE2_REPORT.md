@@ -31,7 +31,7 @@ Die aktuelle Prüfung kontrolliert strukturelle Mindestbedingungen und endliche 
 - Automatische Tests: 11/11 bestanden.
 - Produktionsbuild: erfolgreich.
 - Pages-Artefakt: erfolgreich erstellt.
-- GitHub Pages Deployment: zum Zeitpunkt dieses Berichts noch in Bearbeitung.
+- GitHub Pages Deployment: erfolgreich; Deploy-Job `153006973170` in Run `49674393214` abgeschlossen.
 - Manuelle Browser-/iPhone-Prüfung: offen.
 
 ## Sicherheit und Rücksetzung
