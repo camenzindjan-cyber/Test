@@ -1,0 +1,43 @@
+name: GitHub-hosted runner diagnostic
+
+on:
+  push:
+    branches:
+      - "diagnostic/**"
+    paths:
+      - ".github/workflows/runner-diagnostic.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/runner-diagnostic.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runner-smoke-test:
+    name: Runner allocation and basic execution
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm runner assignment
+        shell: bash
+        run: |
+          echo "Runner diagnostic started"
+          echo "Runner OS: ${RUNNER_OS}"
+          echo "Runner architecture: ${RUNNER_ARCH}"
+          echo "GitHub event: ${GITHUB_EVENT_NAME}"
+          echo "GitHub ref: ${GITHUB_REF}"
+          echo "UTC time: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+
+      - name: Confirm shell and operating system
+        shell: bash
+        run: |
+          echo "Shell: ${SHELL:-unknown}"
+          uname -a
+          echo "Working directory: ${GITHUB_WORKSPACE}"
