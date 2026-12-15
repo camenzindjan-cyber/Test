@@ -19,9 +19,10 @@ test('Phase 1 provides a browser entry point and isolated scene module', async (
 
 test('Phase 1 scene contains ground, road, buildings and basic lighting', async () => {
   const source = await read('../src/main.js');
+  const buildings = await read('../src/buildings.js');
   assert.match(source, /test-ground/);
   assert.match(source, /test-road/);
-  assert.match(source, /procedural-building/);
+  assert.match(buildings, /kind: 'test-building'/);
   assert.match(source, /HemisphereLight/);
   assert.match(source, /DirectionalLight/);
   assert.match(source, /Geometrie geprüft/);
