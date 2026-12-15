@@ -42,4 +42,4 @@ Diese Smoke-Tests prüfen HTML-/JavaScript-Struktur. Sie ersetzen keine echten B
 Implementiert: erster Engine-Smoke-Prototyp.  
 Automatisch getestet: erst nach erfolgreichem GitHub-Actions-Lauf.  
 Browser-getestet: noch nicht.  
-GitHub Pages: Deployment-Workflow angelegt; erfolgreiche Veröffentlichung noch nicht nachgewiesen.
+GitHub Pages: Workflow-Build erfolgreich; Pages-Einstellung muss noch auf GitHub Actions gesetzt werden. Details in `DEPLOYMENT_LOG.md`.
