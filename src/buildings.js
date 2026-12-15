@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 const ROOF_TYPES = new Set(['flat', 'gable']);
+const FACADES = ['front', 'back', 'left', 'right'];
 
 function assertPositiveDimension(value, name) {
   if (!Number.isFinite(value) || value <= 0) {
@@ -13,16 +14,10 @@ function coordinateKey(x, y, z) {
   return [x, y, z].map((value) => Math.round(value / precision)).join(',');
 }
 
-/**
- * Checks a triangle mesh after welding vertices by position.
- * This catches open and non-manifold edges even when render vertices are
- * duplicated for hard normals or separate material groups.
- */
 export function inspectMeshTopology(mesh) {
   if (!mesh?.isMesh || !mesh.geometry?.isBufferGeometry) {
     throw new TypeError('Expected a THREE.Mesh with BufferGeometry.');
   }
-
   const geometry = mesh.geometry;
   const positions = geometry.getAttribute('position');
   if (!positions || positions.count < 3) {
@@ -64,16 +59,13 @@ export function inspectMeshTopology(mesh) {
       degenerateTriangleCount += 1;
       continue;
     }
-
     const [a, b, c] = vertices;
     const ab = new THREE.Vector3(b.x - a.x, b.y - a.y, b.z - a.z);
     const ac = new THREE.Vector3(c.x - a.x, c.y - a.y, c.z - a.z);
     if (ab.cross(ac).lengthSq() <= 1e-18) degenerateTriangleCount += 1;
-
     const faceKey = [...keys].sort().join('|');
     if (faces.has(faceKey)) duplicateTriangleCount += 1;
     faces.add(faceKey);
-
     for (const [start, end] of [[keys[0], keys[1]], [keys[1], keys[2]], [keys[2], keys[0]]]) {
       const edgeKey = start < end ? `${start}|${end}` : `${end}|${start}`;
       edges.set(edgeKey, (edges.get(edgeKey) ?? 0) + 1);
@@ -84,17 +76,12 @@ export function inspectMeshTopology(mesh) {
     if (count === 1) boundaryEdgeCount += 1;
     else if (count !== 2) nonManifoldEdgeCount += 1;
   }
-
   return {
     valid: invalidVertexCount === 0 && boundaryEdgeCount === 0 &&
       nonManifoldEdgeCount === 0 && degenerateTriangleCount === 0 &&
       duplicateTriangleCount === 0,
-    vertexCount: positions.count,
-    triangleCount,
-    boundaryEdgeCount,
-    nonManifoldEdgeCount,
-    degenerateTriangleCount,
-    duplicateTriangleCount,
+    vertexCount: positions.count, triangleCount, boundaryEdgeCount,
+    nonManifoldEdgeCount, degenerateTriangleCount, duplicateTriangleCount,
     invalidVertexCount
   };
 }
@@ -104,24 +91,18 @@ function createGableRoof(width, depth, wallHeight, roofHeight, color) {
   const halfDepth = depth / 2;
   const ridgeY = wallHeight + roofHeight;
   const vertices = [
-    -halfWidth, wallHeight, -halfDepth,
-     halfWidth, wallHeight, -halfDepth,
-     0, ridgeY, -halfDepth,
-    -halfWidth, wallHeight, halfDepth,
-     halfWidth, wallHeight, halfDepth,
-     0, ridgeY, halfDepth
+    -halfWidth, wallHeight, -halfDepth, halfWidth, wallHeight, -halfDepth,
+    0, ridgeY, -halfDepth, -halfWidth, wallHeight, halfDepth,
+    halfWidth, wallHeight, halfDepth, 0, ridgeY, halfDepth
   ];
   const indices = [
-    0, 2, 1, 3, 4, 5,
-    0, 3, 5, 0, 5, 2,
-    1, 2, 5, 1, 5, 4,
-    0, 1, 4, 0, 4, 3
+    0, 2, 1, 3, 4, 5, 0, 3, 5, 0, 5, 2,
+    1, 2, 5, 1, 5, 4, 0, 1, 4, 0, 4, 3
   ];
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-
   const roof = new THREE.Mesh(
     geometry,
     new THREE.MeshStandardMaterial({ color, roughness: 0.88, side: THREE.DoubleSide })
@@ -132,19 +113,75 @@ function createGableRoof(width, depth, wallHeight, roofHeight, color) {
   return roof;
 }
 
+function createFacadeWindow(building, facade, horizontal, y, windowWidth, windowHeight, wallDepth, material) {
+  const sideFacade = facade === 'left' || facade === 'right';
+  const geometry = sideFacade
+    ? new THREE.BoxGeometry(0.045, windowHeight, windowWidth)
+    : new THREE.BoxGeometry(windowWidth, windowHeight, 0.045);
+  const windowMesh = new THREE.Mesh(geometry, material);
+  windowMesh.name = 'building-window';
+  windowMesh.userData.facade = facade;
+  windowMesh.userData.role = 'facade-glazing';
+  const offset = wallDepth / 2 + 0.026;
+  if (facade === 'front') windowMesh.position.set(horizontal, y, offset);
+  if (facade === 'back') windowMesh.position.set(horizontal, y, -offset);
+  if (facade === 'right') windowMesh.position.set(offset, y, horizontal);
+  if (facade === 'left') windowMesh.position.set(-offset, y, horizontal);
+  windowMesh.castShadow = false;
+  windowMesh.receiveShadow = true;
+  building.add(windowMesh);
+}
+
+function createFacadeDoor(building, width, height, depth) {
+  const doorWidth = Math.min(1.05, width * 0.28);
+  const doorHeight = Math.min(2.2, height * 0.42);
+  const door = new THREE.Mesh(
+    new THREE.BoxGeometry(doorWidth, doorHeight, 0.07),
+    new THREE.MeshStandardMaterial({ color: '#594337', roughness: 0.78 })
+  );
+  door.name = 'building-door';
+  door.userData.facade = 'front';
+  door.userData.role = 'facade-door';
+  door.position.set(0, doorHeight / 2, depth / 2 + 0.04);
+  door.castShadow = true;
+  door.receiveShadow = true;
+  building.add(door);
+  return { width: doorWidth, height: doorHeight };
+}
+
+function createFacades(building, { width, depth, height, windowRows, windowColumns }) {
+  const material = new THREE.MeshStandardMaterial({
+    color: '#8eb6c5', roughness: 0.32, metalness: 0.12
+  });
+  const frontDoor = createFacadeDoor(building, width, height, depth);
+  const counts = Object.fromEntries(FACADES.map((facade) => [facade, 0]));
+
+  for (const facade of FACADES) {
+    const facadeWidth = facade === 'front' || facade === 'back' ? width : depth;
+    const windowWidth = Math.min(0.72, facadeWidth / (windowColumns + 1) * 0.55);
+    const windowHeight = Math.min(0.82, height / (windowRows + 1) * 0.45);
+    for (let row = 0; row < windowRows; row += 1) {
+      for (let column = 0; column < windowColumns; column += 1) {
+        const horizontal = -facadeWidth / 2 + (column + 1) * facadeWidth / (windowColumns + 1);
+        const y = height * (row + 1) / (windowRows + 1);
+        const isFrontDoorZone = facade === 'front' && row === 0 &&
+          Math.abs(horizontal) < (frontDoor.width / 2 + windowWidth / 2 + 0.08) &&
+          y - windowHeight / 2 < frontDoor.height + 0.08;
+        if (isFrontDoorZone) continue;
+        createFacadeWindow(building, facade, horizontal, y, windowWidth, windowHeight,
+          facade === 'front' || facade === 'back' ? depth : width, material);
+        counts[facade] += 1;
+      }
+    }
+  }
+  return { counts, doorCount: 1 };
+}
+
 export function createBuildingGroup({
-  x = 0,
-  z = 0,
-  width,
-  depth,
-  height,
-  wallColor = '#c9cfd0',
-  roofColor = '#66584e',
-  roofType = 'gable',
-  roofHeight = Math.max(0.8, height * 0.22),
-  windowRows = 2,
-  windowColumns = 2,
-  isReference = false
+  x = 0, z = 0, width, depth, height,
+  wallColor = '#c9cfd0', roofColor = '#66584e',
+  roofType = 'gable', roofHeight = Math.max(0.8, height * 0.22),
+  windowRows = 2, windowColumns = 2, isReference = false
 }) {
   assertPositiveDimension(width, 'width');
   assertPositiveDimension(depth, 'depth');
@@ -190,53 +227,43 @@ export function createBuildingGroup({
     building.add(roof);
   }
 
-  const windowMaterial = new THREE.MeshStandardMaterial({
-    color: '#8eb6c5', roughness: 0.32, metalness: 0.12
-  });
-  const windowWidth = Math.min(0.72, width / Math.max(2, windowColumns + 1) * 0.55);
-  const windowHeight = Math.min(0.82, height / Math.max(2, windowRows + 1) * 0.45);
-  for (let row = 0; row < windowRows; row += 1) {
-    for (let column = 0; column < windowColumns; column += 1) {
-      const windowMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(windowWidth, windowHeight, 0.045),
-        windowMaterial
-      );
-      windowMesh.name = 'building-window';
-      windowMesh.position.set(
-        -width / 2 + (column + 1) * width / (windowColumns + 1),
-        height * (row + 1) / (windowRows + 1),
-        depth / 2 + 0.026
-      );
-      building.add(windowMesh);
-    }
-  }
-
+  const facadeReport = createFacades(building, { width, depth, height, windowRows, windowColumns });
+  building.userData.facadeReport = facadeReport;
   return building;
 }
 
 export function inspectBuildingGeometry(building) {
   if (!building?.isGroup) throw new TypeError('Expected a THREE.Group building.');
-
   let meshCount = 0;
   let invalidVertexCount = 0;
   let windowCount = 0;
+  let doorCount = 0;
   let roofCount = 0;
   let wallTopology = null;
+  const facadeWindowCounts = Object.fromEntries(FACADES.map((facade) => [facade, 0]));
 
   building.traverse((object) => {
     if (!object.isMesh) return;
     meshCount += 1;
     if (object.name.startsWith('building-roof-')) roofCount += 1;
-    if (object.name === 'building-window') windowCount += 1;
+    if (object.name === 'building-window') {
+      windowCount += 1;
+      if (facadeWindowCounts[object.userData.facade] !== undefined) {
+        facadeWindowCounts[object.userData.facade] += 1;
+      }
+    }
+    if (object.name === 'building-door') doorCount += 1;
     if (object.name === 'building-walls') {
       wallTopology = inspectMeshTopology(object);
       invalidVertexCount += wallTopology.invalidVertexCount;
     }
   });
 
+  const allFacadesHaveWindows = FACADES.every((facade) => facadeWindowCounts[facade] > 0);
   return {
-    meshCount, roofCount, windowCount, invalidVertexCount, wallTopology,
+    meshCount, roofCount, windowCount, doorCount, facadeWindowCounts,
+    allFacadesHaveWindows, invalidVertexCount, wallTopology,
     valid: meshCount >= 2 && roofCount === 1 && wallTopology?.valid === true &&
-      invalidVertexCount === 0
+      invalidVertexCount === 0 && allFacadesHaveWindows && doorCount === 1
   };
 }
