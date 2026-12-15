@@ -38,3 +38,8 @@ test('Phase 1 remains free of real-world city and external map dependencies', as
   const source = await read('../src/main.js');
   assert.doesNotMatch(html + source, /Miami|Kanton Zug|Cesium|Mapbox|Google Maps/i);
 });
+
+test('GitHub Pages build uses the repository subpath', async () => {
+  const config = await read('../vite.config.js');
+  assert.match(config, /base:\s*['"]\/Test\/['"]/);
+});
