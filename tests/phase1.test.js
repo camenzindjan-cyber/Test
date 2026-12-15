@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
-import { createBuildingGroup, inspectBuildingGeometry } from '../src/buildings.js';
+import { createBuildingGroup, inspectBuildingGeometry, inspectMeshTopology } from '../src/buildings.js';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -88,6 +88,8 @@ test('Flat and gable roofs pass geometry validation with finite vertices', () =>
     assert.equal(report.roofCount, 1);
     assert.equal(report.invalidVertexCount, 0);
     assert.ok(report.meshCount >= 2);
+    assert.equal(report.wallTopology.boundaryEdgeCount, 0);
+    assert.equal(report.wallTopology.nonManifoldEdgeCount, 0);
   }
 });
 
@@ -119,4 +121,31 @@ test('Phase 3 responds to orientation and visual viewport changes', async () => 
   const source = await read('../src/main.js');
   assert.match(source, /addEventListener\('orientationchange', resize\)/);
   assert.match(source, /visualViewport\?\.addEventListener\('resize', resize\)/);
+});
+
+test('Reference building records a consistent rectangular footprint and closed body', () => {
+  const building = createBuildingGroup({
+    width: 8, depth: 6, height: 10, roofType: 'flat', isReference: true
+  });
+  assert.equal(building.name, 'reference-building');
+  assert.equal(building.userData.isReference, true);
+  assert.deepEqual(building.userData.footprint, { minX: -4, maxX: 4, minZ: -3, maxZ: 3 });
+  assert.equal(building.userData.wallBaseY, 0);
+  assert.equal(building.userData.wallTopY, 10);
+  const walls = building.getObjectByName('building-walls');
+  const report = inspectMeshTopology(walls);
+  assert.equal(report.valid, true);
+  assert.equal(report.boundaryEdgeCount, 0);
+  assert.equal(report.nonManifoldEdgeCount, 0);
+  assert.equal(report.degenerateTriangleCount, 0);
+});
+
+test('Topology inspection detects an open wall mesh', () => {
+  const building = createBuildingGroup({ width: 8, depth: 6, height: 10, roofType: 'flat' });
+  const walls = building.getObjectByName('building-walls');
+  const indices = walls.geometry.getIndex().array;
+  walls.geometry.setIndex(Array.from(indices).slice(0, -3));
+  const report = inspectMeshTopology(walls);
+  assert.equal(report.valid, false);
+  assert.ok(report.boundaryEdgeCount > 0);
 });
