@@ -76,7 +76,11 @@ test('Procedural buildings create walls, roofs and facade windows', () => {
   });
   assert.ok(building.isGroup);
   assert.equal(building.userData.kind, 'test-building');
-  assert.equal(building.children.filter((child) => child.name === 'building-window').length, 6);
+  assert.equal(building.children.filter((child) => child.name === 'building-window').length, 23);
+  assert.equal(building.children.filter((child) => child.name === 'building-door').length, 1);
+  const facadeCounts = building.userData.facadeReport.counts;
+  assert.deepEqual(Object.keys(facadeCounts).sort(), ['back', 'front', 'left', 'right']);
+  assert.ok(Object.values(facadeCounts).every((count) => count > 0));
   assert.ok(building.children.some((child) => child.name === 'building-walls'));
   assert.ok(building.children.some((child) => child.name === 'building-roof-gable'));
 });
@@ -149,4 +153,34 @@ test('Topology inspection detects an open wall mesh', () => {
   const report = inspectMeshTopology(walls);
   assert.equal(report.valid, false);
   assert.ok(report.boundaryEdgeCount > 0);
+});
+
+
+test('Reference facade places glazing on all four sides and avoids the entrance zone', () => {
+  const building = createBuildingGroup({
+    width: 4.2, depth: 4.5, height: 5.5, roofType: 'gable',
+    windowRows: 2, windowColumns: 2, isReference: true
+  });
+  const report = inspectBuildingGeometry(building);
+  assert.equal(report.valid, true);
+  assert.equal(report.doorCount, 1);
+  assert.equal(report.allFacadesHaveWindows, true);
+  assert.deepEqual(report.facadeWindowCounts, { front: 2, back: 4, left: 4, right: 4 });
+  const door = building.getObjectByName('building-door');
+  const frontWindows = building.children.filter((child) =>
+    child.name === 'building-window' && child.userData.facade === 'front'
+  );
+  assert.ok(frontWindows.every((window) => window.position.y - 0.82 / 2 >= door.userData.height ?? true));
+});
+
+test('Facade opening counts remain zero when windows are disabled but door remains present', () => {
+  const building = createBuildingGroup({
+    width: 5, depth: 4, height: 8, roofType: 'flat',
+    windowRows: 0, windowColumns: 0
+  });
+  const report = inspectBuildingGeometry(building);
+  assert.equal(report.doorCount, 1);
+  assert.equal(report.windowCount, 0);
+  assert.equal(report.allFacadesHaveWindows, false);
+  assert.equal(report.valid, false);
 });
