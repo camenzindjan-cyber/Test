@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import * as THREE from 'three';
+import { createBuildingGroup, inspectBuildingGeometry } from '../src/buildings.js';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -19,10 +21,10 @@ test('Phase 1 scene contains ground, road, buildings and basic lighting', async 
   const source = await read('../src/main.js');
   assert.match(source, /test-ground/);
   assert.match(source, /test-road/);
-  assert.match(source, /test-building/);
+  assert.match(source, /procedural-building/);
   assert.match(source, /HemisphereLight/);
   assert.match(source, /DirectionalLight/);
-  assert.match(source, /5 Testgebäude/);
+  assert.match(source, /Geometrie geprüft/);
 });
 
 test('Phase 1 includes resize handling and a camera reset control', async () => {
@@ -36,7 +38,8 @@ test('Phase 1 includes resize handling and a camera reset control', async () => 
 test('Phase 1 remains free of real-world city and external map dependencies', async () => {
   const html = await read('../index.html');
   const source = await read('../src/main.js');
-  assert.doesNotMatch(html + source, /Miami|Kanton Zug|Cesium|Mapbox|Google Maps/i);
+  const buildings = await read('../src/buildings.js');
+  assert.doesNotMatch(html + source + buildings, /Miami|Kanton Zug|Cesium|Mapbox|Google Maps/i);
 });
 
 test('GitHub Pages build uses the repository subpath', async () => {
@@ -62,4 +65,37 @@ test('Camera supports a substantially larger zoom-out distance', async () => {
   assert.match(source, /controls\.maxDistance = 150/);
   assert.match(source, /new THREE\.Fog\('#b9d2df', 100, 350\)/);
   assert.match(source, /PerspectiveCamera\([^\n]*, 500\)/);
+});
+
+test('Procedural buildings create walls, roofs and facade windows', () => {
+  const building = createBuildingGroup({
+    width: 8, depth: 6, height: 12, roofType: 'gable', roofHeight: 2,
+    windowRows: 3, windowColumns: 2
+  });
+  assert.ok(building.isGroup);
+  assert.equal(building.userData.kind, 'test-building');
+  assert.equal(building.children.filter((child) => child.name === 'building-window').length, 6);
+  assert.ok(building.children.some((child) => child.name === 'building-walls'));
+  assert.ok(building.children.some((child) => child.name === 'building-roof-gable'));
+});
+
+test('Flat and gable roofs pass geometry validation with finite vertices', () => {
+  for (const roofType of ['flat', 'gable']) {
+    const building = createBuildingGroup({ width: 5, depth: 4, height: 8, roofType });
+    const report = inspectBuildingGeometry(building);
+    assert.equal(report.valid, true);
+    assert.equal(report.roofCount, 1);
+    assert.equal(report.invalidVertexCount, 0);
+    assert.ok(report.meshCount >= 2);
+  }
+});
+
+test('Building generator rejects invalid dimensions and unsupported roof types', () => {
+  assert.throws(() => createBuildingGroup({ width: 0, depth: 4, height: 8 }), /width/);
+  assert.throws(() => createBuildingGroup({ width: 5, depth: 4, height: -1 }), /height/);
+  assert.throws(() => createBuildingGroup({ width: 5, depth: 4, height: 8, roofType: 'dome' }), /Unsupported roof type/);
+});
+
+test('Geometry inspection rejects non-groups', () => {
+  assert.throws(() => inspectBuildingGeometry(new THREE.Mesh()), /THREE.Group/);
 });
