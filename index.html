@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071321">
+  <meta name="description" content="Technischer Prototyp der neuen Miami-3D-Karte.">
+  <title>Miami 3D – Engine-Prototyp</title>
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="./src/style.css">
+  <script>
+    window.CESIUM_BASE_URL = "https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/";
+  </script>
+  <script defer src="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Cesium.js"></script>
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <main id="app">
+    <div id="cesiumContainer" aria-label="Interaktive 3D-Ansicht von Miami"></div>
+    <section class="hud" aria-label="Projektinformationen">
+      <div class="hud__heading">
+        <p class="eyebrow">ENGINE-PROTOTYP · PHASE 1</p>
+        <h1>Miami 3D</h1>
+        <p class="subtitle">Geografische 3D-Grundlage · CesiumJS</p>
+      </div>
+      <div class="hud__controls">
+        <button id="viewMiami" type="button">Miami anzeigen</button>
+        <button id="viewDowntown" type="button">Downtown</button>
+      </div>
+      <p id="engineStatus" class="status" role="status" aria-live="polite">Initialisierung …</p>
+      <p class="notice">Testgeometrie – noch keine echten Gebäude- oder Luftbilddaten.</p>
+    </section>
+    <div class="attribution">Engine: CesiumJS 1.148.1 · Testdaten: prozedural erstellt</div>
+  </main>
+</body>
+</html>
