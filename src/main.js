@@ -5,6 +5,8 @@ import './style.css';
 const mount = document.querySelector('#scene');
 const status = document.querySelector('#status');
 const resetButton = document.querySelector('#reset-camera');
+const menuToggle = document.querySelector('#menu-toggle');
+const menu = document.querySelector('#scene-menu');
 
 function setStatus(message, isError = false) {
   status.textContent = message;
@@ -25,9 +27,9 @@ function createBuilding({ x, z, width, depth, height, color }) {
 function createScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b9d2df');
-  scene.fog = new THREE.Fog('#b9d2df', 35, 90);
+  scene.fog = new THREE.Fog('#b9d2df', 100, 350);
 
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 500);
   camera.position.set(17, 16, 22);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
@@ -43,7 +45,7 @@ function createScene() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.minDistance = 7;
-  controls.maxDistance = 55;
+  controls.maxDistance = 150;
   controls.maxPolarAngle = Math.PI * 0.48;
 
   scene.add(new THREE.HemisphereLight('#eaf5ff', '#63715b', 2.1));
@@ -113,6 +115,13 @@ function createScene() {
   };
   window.addEventListener('resize', resize);
 
+  menuToggle.addEventListener('click', () => {
+    const isExpanded = menuToggle.getAttribute('aria-expanded') === 'true';
+    menu.hidden = isExpanded;
+    menuToggle.setAttribute('aria-expanded', String(!isExpanded));
+    menuToggle.setAttribute('aria-label', isExpanded ? 'Menü einblenden' : 'Menü ausblenden');
+  });
+
   resetButton.addEventListener('click', () => {
     camera.position.set(17, 16, 22);
     controls.target.set(0, 1.2, 0);
@@ -143,7 +152,7 @@ function createScene() {
 }
 
 try {
-  if (!mount || !status || !resetButton) throw new Error('Erforderliche HTML-Elemente fehlen.');
+  if (!mount || !status || !resetButton || !menuToggle || !menu) throw new Error('Erforderliche HTML-Elemente fehlen.');
   createScene();
 } catch (error) {
   console.error('3D-Testwelt konnte nicht gestartet werden:', error);
