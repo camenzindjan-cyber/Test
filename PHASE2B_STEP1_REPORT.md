@@ -18,11 +18,15 @@ Das erste Qualitätsgate ist der Gebäudekörper. Fassaden, Fenster, Türen und 
 Die Prüfung validiert den Wandkörper auf Kanteninzidenz und Dreiecksgrundbedingungen. Sie beweist noch keine Selbstüberschneidungsfreiheit, korrekte semantische Gebäudeabmessungen, Fassadenöffnungen, Dachanschlüsse oder visuelle Qualität. Diese folgen in separaten Schritten.
 
 ## Tests
-- Referenzgrundriss und Höhenbezug.
-- Geschlossener Wandkörper ohne offene oder nicht-manifold Kanten.
-- Fehler-Injektion durch Entfernen eines Dreiecks; offene Kanten müssen erkannt werden.
-- Bestehende Generator- und Regressionstests bleiben enthalten.
-- Ergebnisse werden nach dem GitHub-Actions-Lauf ergänzt.
+- GitHub Actions Run: [49676706265](https://github.com/camenzindjan-cyber/Test/actions/runs/49676706265)
+- GitHub-hosted Runner Job: `153014915216` erfolgreich.
+- Automatische Tests: 15/15 bestanden, 0 fehlgeschlagen.
+- Produktionsbuild: erfolgreich.
+- Pages-Artefakt: erfolgreich erstellt.
+- Deployment-Job `153015046909`: beim letzten Statusabruf noch in Bearbeitung.
+- Browser-/iPhone-Sichtprüfung der neuen Geometrie: offen.
+
+Die Tests bestätigen die Kanten-Topologieprüfung des Wandkörpers. Sie ersetzen keine vollständige Selbstüberschneidungs- oder visuelle Prüfung.
 
 ## Sicherheit und Rücksetzung
 - Nur Branch `learning/independent-3d-foundation`.
