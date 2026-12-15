@@ -1,0 +1,151 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import './style.css';
+
+const mount = document.querySelector('#scene');
+const status = document.querySelector('#status');
+const resetButton = document.querySelector('#reset-camera');
+
+function setStatus(message, isError = false) {
+  status.textContent = message;
+  status.dataset.state = isError ? 'error' : 'ready';
+}
+
+function createBuilding({ x, z, width, depth, height, color }) {
+  const geometry = new THREE.BoxGeometry(width, height, depth);
+  const material = new THREE.MeshStandardMaterial({ color, roughness: 0.82 });
+  const building = new THREE.Mesh(geometry, material);
+  building.position.set(x, height / 2, z);
+  building.castShadow = true;
+  building.receiveShadow = true;
+  building.userData.kind = 'test-building';
+  return building;
+}
+
+function createScene() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#b9d2df');
+  scene.fog = new THREE.Fog('#b9d2df', 35, 90);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
+  camera.position.set(17, 16, 22);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  mount.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 1.2, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.minDistance = 7;
+  controls.maxDistance = 55;
+  controls.maxPolarAngle = Math.PI * 0.48;
+
+  scene.add(new THREE.HemisphereLight('#eaf5ff', '#63715b', 2.1));
+
+  const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
+  sun.position.set(-12, 22, 10);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -24;
+  sun.shadow.camera.right = 24;
+  sun.shadow.camera.top = 24;
+  sun.shadow.camera.bottom = -24;
+  scene.add(sun);
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(64, 64),
+    new THREE.MeshStandardMaterial({ color: '#829b76', roughness: 1 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  ground.name = 'test-ground';
+  scene.add(ground);
+
+  const grid = new THREE.GridHelper(64, 32, '#536a54', '#71866b');
+  grid.position.y = 0.015;
+  scene.add(grid);
+
+  const road = new THREE.Mesh(
+    new THREE.BoxGeometry(5, 0.035, 34),
+    new THREE.MeshStandardMaterial({ color: '#414b53', roughness: 0.95 })
+  );
+  road.position.set(0, 0.025, 0);
+  road.receiveShadow = true;
+  road.name = 'test-road';
+  scene.add(road);
+
+  const lineMaterial = new THREE.MeshBasicMaterial({ color: '#e8dfbd' });
+  for (let z = -15; z <= 15; z += 3) {
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.045, 1.4), lineMaterial);
+    dash.position.set(0, 0.055, z);
+    scene.add(dash);
+  }
+
+  const buildings = [
+    { x: -8, z: -7, width: 4.2, depth: 4.5, height: 5.5, color: '#d9b99a' },
+    { x: 8, z: -8, width: 5, depth: 4, height: 9, color: '#c5d0d5' },
+    { x: -9, z: 5, width: 5, depth: 4, height: 7.2, color: '#c9a7a0' },
+    { x: 8, z: 6, width: 4.5, depth: 5, height: 4.2, color: '#e0d3ad' },
+    { x: 15, z: 0, width: 3.5, depth: 4, height: 6.4, color: '#b8c7b7' }
+  ];
+  buildings.forEach((data) => scene.add(createBuilding(data)));
+
+  const marker = new THREE.Mesh(
+    new THREE.SphereGeometry(0.65, 24, 16),
+    new THREE.MeshStandardMaterial({ color: '#e58c45', roughness: 0.55 })
+  );
+  marker.position.set(-2.8, 0.68, 7);
+  marker.castShadow = true;
+  marker.name = 'test-object';
+  scene.add(marker);
+
+  const resize = () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  };
+  window.addEventListener('resize', resize);
+
+  resetButton.addEventListener('click', () => {
+    camera.position.set(17, 16, 22);
+    controls.target.set(0, 1.2, 0);
+    controls.update();
+  });
+
+  let animationFrame = 0;
+  const render = () => {
+    animationFrame = window.requestAnimationFrame(render);
+    controls.update();
+    renderer.render(scene, camera);
+  };
+  render();
+  setStatus('3D-Szene bereit · 5 Testgebäude');
+
+  return () => {
+    window.cancelAnimationFrame(animationFrame);
+    window.removeEventListener('resize', resize);
+    controls.dispose();
+    renderer.dispose();
+    renderer.domElement.remove();
+    scene.traverse((object) => {
+      object.geometry?.dispose();
+      if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
+      else object.material?.dispose();
+    });
+  };
+}
+
+try {
+  if (!mount || !status || !resetButton) throw new Error('Erforderliche HTML-Elemente fehlen.');
+  createScene();
+} catch (error) {
+  console.error('3D-Testwelt konnte nicht gestartet werden:', error);
+  if (status) setStatus('3D-Start fehlgeschlagen. Details stehen in der Browser-Konsole.', true);
+}
