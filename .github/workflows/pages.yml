@@ -1,11 +1,15 @@
 name: Miami 3D – GitHub Pages
 
 on:
-  workflow_run:
-    workflows:
-      - "Miami 3D – CI"
-    types:
-      - completed
+  push:
+    branches:
+      - "project/miami-3d-prototype"
+    paths:
+      - "index.html"
+      - "src/**"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -16,35 +20,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push' &&
-        github.event.workflow_run.head_branch == 'project/miami-3d-prototype'
-      )
+  build:
+    if: github.ref == 'refs/heads/project/miami-3d-prototype'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Select tested commit
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Re-run smoke tests before deployment
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/app.js
+          node --check tests/smoke.test.mjs
+
+      - name: Run smoke tests
         run: npm test
 
       - name: Prepare static site
@@ -54,13 +50,25 @@ jobs:
           cp index.html _site/
           cp -R src _site/src
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/project/miami-3d-prototype'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
 
       - name: Deploy to GitHub Pages
         id: deployment
