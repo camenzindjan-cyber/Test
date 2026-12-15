@@ -15,8 +15,8 @@ if (!window.Cesium) {
   try {
     const {
       Viewer,
+      Cartesian2,
       Cartesian3,
-      Cartographic,
       Color,
       HeadingPitchRoll,
       Math: CesiumMath,
@@ -32,7 +32,7 @@ if (!window.Cesium) {
       animation: false,
       baseLayer: false,
       baseLayerPicker: false,
-      terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+      terrainProvider: new window.Cesium.EllipsoidTerrainProvider(),
       geocoder: false,
       homeButton: false,
       sceneModePicker: false,
@@ -73,7 +73,7 @@ if (!window.Cesium) {
       });
     }
 
-    // Drei absichtlich einfache Testkörper prüfen Koordinaten, Massstab und Darstellung.
+    // Drei einfache Testkörper prüfen Koordinaten, Massstab und Darstellung.
     addTestBuilding("Testgebäude A", -80.1918, 25.7617, 150, "#477b9d");
     addTestBuilding("Testgebäude B", -80.1909, 25.7622, 92, "#6b8c9d");
     addTestBuilding("Testgebäude C", -80.1926, 25.7625, 118, "#8b765d");
@@ -94,7 +94,7 @@ if (!window.Cesium) {
         outlineColor: Color.BLACK,
         outlineWidth: 3,
         style: window.Cesium.LabelStyle.FILL_AND_OUTLINE,
-        pixelOffset: new Cartesian3(0, -18, 0),
+        pixelOffset: new Cartesian2(0, -18),
         distanceDisplayCondition: new window.Cesium.DistanceDisplayCondition(0, 30000)
       }
     });
