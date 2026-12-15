@@ -26,6 +26,7 @@ test('Phase 1 scene contains ground, road, buildings and basic lighting', async 
   assert.match(source, /HemisphereLight/);
   assert.match(source, /DirectionalLight/);
   assert.match(source, /Geometrie geprüft/);
+  assert.match(source, /isReference: true/);
 });
 
 test('Phase 1 includes resize handling and a camera reset control', async () => {
