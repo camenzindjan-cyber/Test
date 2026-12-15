@@ -1,0 +1,48 @@
+name: Phase 1 – 3D learning world
+
+on:
+  push:
+    branches:
+      - "learning/independent-3d-foundation"
+    paths:
+      - "index.html"
+      - "src/**"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/phase1-ci.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "src/**"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/phase1-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Run Phase 1 tests
+        run: npm test
+      - name: Build production bundle
+        run: npm run build
