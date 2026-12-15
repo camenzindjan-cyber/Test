@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createBuildingGroup, inspectBuildingGeometry } from './buildings.js';
 import './style.css';
 
 const mount = document.querySelector('#scene');
@@ -11,17 +12,6 @@ const menu = document.querySelector('#scene-menu');
 function setStatus(message, isError = false) {
   status.textContent = message;
   status.dataset.state = isError ? 'error' : 'ready';
-}
-
-function createBuilding({ x, z, width, depth, height, color }) {
-  const geometry = new THREE.BoxGeometry(width, height, depth);
-  const material = new THREE.MeshStandardMaterial({ color, roughness: 0.82 });
-  const building = new THREE.Mesh(geometry, material);
-  building.position.set(x, height / 2, z);
-  building.castShadow = true;
-  building.receiveShadow = true;
-  building.userData.kind = 'test-building';
-  return building;
 }
 
 function createScene() {
@@ -90,13 +80,21 @@ function createScene() {
   }
 
   const buildings = [
-    { x: -8, z: -7, width: 4.2, depth: 4.5, height: 5.5, color: '#d9b99a' },
-    { x: 8, z: -8, width: 5, depth: 4, height: 9, color: '#c5d0d5' },
-    { x: -9, z: 5, width: 5, depth: 4, height: 7.2, color: '#c9a7a0' },
-    { x: 8, z: 6, width: 4.5, depth: 5, height: 4.2, color: '#e0d3ad' },
-    { x: 15, z: 0, width: 3.5, depth: 4, height: 6.4, color: '#b8c7b7' }
+    { x: -8, z: -7, width: 4.2, depth: 4.5, height: 5.5, wallColor: '#d9b99a', roofColor: '#765b4d', roofType: 'gable', roofHeight: 1.4 },
+    { x: 8, z: -8, width: 5, depth: 4, height: 9, wallColor: '#c5d0d5', roofColor: '#59636a', roofType: 'flat' },
+    { x: -9, z: 5, width: 5, depth: 4, height: 7.2, wallColor: '#c9a7a0', roofColor: '#725b58', roofType: 'gable', roofHeight: 1.8 },
+    { x: 8, z: 6, width: 4.5, depth: 5, height: 4.2, wallColor: '#e0d3ad', roofColor: '#88765e', roofType: 'flat' },
+    { x: 15, z: 0, width: 3.5, depth: 4, height: 6.4, wallColor: '#b8c7b7', roofColor: '#586b5b', roofType: 'gable', roofHeight: 1.2 }
   ];
-  buildings.forEach((data) => scene.add(createBuilding(data)));
+
+  let validBuildingCount = 0;
+  buildings.forEach((data) => {
+    const building = createBuildingGroup(data);
+    const report = inspectBuildingGeometry(building);
+    if (report.valid) validBuildingCount += 1;
+    building.userData.geometryReport = report;
+    scene.add(building);
+  });
 
   const marker = new THREE.Mesh(
     new THREE.SphereGeometry(0.65, 24, 16),
@@ -135,7 +133,7 @@ function createScene() {
     renderer.render(scene, camera);
   };
   render();
-  setStatus('3D-Szene bereit · 5 Testgebäude');
+  setStatus(`3D-Szene bereit · 5 Gebäude · Geometrie geprüft: ${validBuildingCount}/${buildings.length}`);
 
   return () => {
     window.cancelAnimationFrame(animationFrame);
