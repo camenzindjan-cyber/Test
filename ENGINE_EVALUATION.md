@@ -1,6 +1,6 @@
 # Engine-Prüfung – Miami 3D
 
-**Status:** Vorläufige Empfehlung; Freigabe erst nach Prototyp  
+**Status:** CesiumJS-Prototyp implementiert; Engine-Freigabe weiterhin offen  
 **Branch:** project/miami-3d-prototype
 
 ## Anforderungen
@@ -29,24 +29,33 @@ Miami umfasst mehrere Stadtteile und Küstenbereiche. Zentrale Anforderungen sin
 - WebGPURenderer hat WebGL-2-Fallback, ist laut offizieller Dokumentation aber weiterhin experimentell; WebGPU wird nicht vorausgesetzt.
 
 ## Vorläufige Empfehlung
-CesiumJS wird zuerst als Haupt-Engine getestet, weil freie 3D-Kamera, geografische Genauigkeit, Terrain und skalierbares 3D-Tiles-Streaming für Miami zentrale Anforderungen sind.
+CesiumJS wird als erste Haupt-Engine im Machbarkeitstest verwendet, weil freie 3D-Kamera, geografische Genauigkeit, Terrain und skalierbares 3D-Tiles-Streaming für Miami zentrale Anforderungen sind.
 
 Eigene Gebäude und Animationen werden zuerst mit CesiumJS-eigenen Möglichkeiten prototypisch umgesetzt. Three.js wird nur ergänzt, wenn ein konkreter Funktions- oder Performancebedarf nachgewiesen ist. MapLibre bleibt Alternative, falls die Kartenansicht statt einer frei navigierbaren 3D-Welt ausreicht.
 
-## Machbarkeitstest
-1. CesiumJS startet in einer eigenständigen HTML-Anwendung.
-2. Miami wird in einer geografischen Ansicht dargestellt.
-3. Kamera kann frei bewegt, gedreht und gezoomt werden.
-4. Ein selbst erzeugtes Testgebäude mit eigenem Material wird platziert.
-5. WebGL-Fehler und Context-Verlust werden nachvollziehbar behandelt.
-6. Desktop- und Smartphone-Verhalten werden geprüft.
-7. Statischer Build und ZIP-Struktur werden geprüft.
+## Implementierter Prototyp
+- CesiumJS 1.148.1 wird aktuell über die offizielle CDN-Adresse eingebunden.
+- Miami-Kameraposition und zwei Kamera-Shortcuts sind vorhanden.
+- Drei prozedurale Testgebäude und ein Testzentrum-Marker sind vorhanden.
+- Einfache responsive Bedienoberfläche.
+- Renderfehler und WebGL-Kontextverlust/-wiederherstellung werden im Code behandelt.
+- Noch keine echten Gebäude-, Gelände-, Luftbild- oder Strassendaten.
+- Noch keine produktive Offline-Bündelung der Cesium-Laufzeit.
 
-## Wichtige Risiken
+## Testnachweise
+- GitHub-CI Run 49664695030, Job 152972459157: erfolgreich.
+- JavaScript-Syntaxprüfung und vier statische Smoke-Tests: erfolgreich.
+- Pages-Workflow Run 49664824556: Build-Job 152972921151 erfolgreich; statisches Pages-Artefakt hochgeladen.
+- Deploy-Job 152973106016: fehlgeschlagen, weil GitHub Pages im Repository noch nicht aktiviert/eingerichtet war. Kein Deployment erfolgt.
+- Browser-Tests auf Desktop und Smartphone: noch nicht ausgeführt.
+- Engine-Freigabe: offen bis zum tatsächlichen Browser- und Rendering-Test.
+
+## Risiken und nächste Prüfungen
 - Datenanbieter, Abdeckung, Aktualität, Attribution, Lizenz und Offline-Rechte separat prüfen.
 - Externe Terrain-/Bild-/Gebäudedienste können Internet oder API-Zugang benötigen.
 - Lokale file://-Ausführung ist wegen Browser-Sicherheitsregeln nicht garantiert; HTTP-Startweg vorsehen.
-- Engine erst nach tatsächlichem Desktop-/Mobiltest endgültig festlegen.
+- Browser-Tests mit Chromium, Firefox und WebKit durchführen.
+- Danach die Engine-Entscheidung bestätigen oder korrigieren.
 
 ## Quellen
 - CesiumJS: https://cesium.com/platform/cesiumjs
@@ -55,6 +64,3 @@ Eigene Gebäude und Animationen werden zuerst mit CesiumJS-eigenen Möglichkeite
 - MapLibre CustomLayerInterface: https://maplibre.org/maplibre-gl-js/docs/API/interfaces/CustomLayerInterface/
 - Three.js WebGLRenderer: https://threejs.org/docs/pages/WebGLRenderer
 - Three.js WebGPURenderer: https://threejs.org/manual/pages/webgpurenderer
-
-## Nachweis
-Recherche durchgeführt. Noch keine Engine installiert, kein Anwendungscode geschrieben, keine automatischen oder Browser-Tests durchgeführt und kein Deployment eingerichtet.
