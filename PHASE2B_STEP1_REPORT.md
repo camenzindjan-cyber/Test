@@ -23,7 +23,7 @@ Die Prüfung validiert den Wandkörper auf Kanteninzidenz und Dreiecksgrundbedin
 - Automatische Tests: 15/15 bestanden, 0 fehlgeschlagen.
 - Produktionsbuild: erfolgreich.
 - Pages-Artefakt: erfolgreich erstellt.
-- Deployment-Job `153015046909`: beim letzten Statusabruf noch in Bearbeitung.
+- Deployment-Job `153015046909`: erfolgreich abgeschlossen.
 - Browser-/iPhone-Sichtprüfung der neuen Geometrie: offen.
 
 Die Tests bestätigen die Kanten-Topologieprüfung des Wandkörpers. Sie ersetzen keine vollständige Selbstüberschneidungs- oder visuelle Prüfung.
