@@ -1,12 +1,6 @@
-name: Pirate Bay – GitHub Pages Preview
+name: Pirate Bay – GitHub Pages Deployment
 
 on:
-  push:
-    branches:
-      - project/pirate-bay-phase1
-    paths:
-      - "Pirate Bay/index.html"
-      - ".github/workflows/pirate-bay-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -20,7 +14,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Add Pirate Bay page without replacing the existing site
+    name: Deploy Pirate Bay page while preserving the existing site
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -32,10 +26,10 @@ jobs:
           ref: main
           path: public
 
-      - name: Checkout Pirate Bay test branch
+      - name: Checkout current Pirate Bay mobile branch
         uses: actions/checkout@v4
         with:
-          ref: project/pirate-bay-phase1
+          ref: fix/pirate-bay-mobile-ocean
           path: source
 
       - name: Add standalone Pirate Bay page
@@ -46,6 +40,8 @@ jobs:
           mkdir -p public/pirate-bay
           cp "source/Pirate Bay/index.html" public/pirate-bay/index.html
           test -s public/pirate-bay/index.html
+          grep -q 'type="importmap"' public/pirate-bay/index.html
+          grep -q 'webglcontextlost' public/pirate-bay/index.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
