@@ -1,0 +1,60 @@
+name: Pirate Bay – GitHub Pages Preview
+
+on:
+  push:
+    branches:
+      - project/pirate-bay-phase1
+    paths:
+      - "Pirate Bay/index.html"
+      - ".github/workflows/pirate-bay-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Add Pirate Bay page without replacing the existing site
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout current published site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: public
+
+      - name: Checkout Pirate Bay test branch
+        uses: actions/checkout@v4
+        with:
+          ref: project/pirate-bay-phase1
+          path: source
+
+      - name: Add standalone Pirate Bay page
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "source/Pirate Bay/index.html"
+          mkdir -p public/pirate-bay
+          cp "source/Pirate Bay/index.html" public/pirate-bay/index.html
+          test -s public/pirate-bay/index.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload complete site with Pirate Bay addition
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
