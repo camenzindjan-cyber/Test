@@ -30,3 +30,27 @@ Ergebnisse des aktuellen GitHub-Actions-Laufs werden nach Abschluss ergänzt. Di
 - Änderungen ausschließlich im Branch `learning/independent-3d-foundation`.
 - `main` bleibt unverändert.
 - Keine Übernahme von Code oder Assets aus anderen Projekten.
+
+
+---
+
+# Phase 2B – Schritt 3: echte Fassaden- und Türöffnungen
+
+**Repository:** `camenzindjan-cyber/Test`  
+**Branch:** `learning/independent-3d-foundation`
+
+## Umsetzung
+- Die bisherige durchgehende Box-Wand wurde durch vier einzeln konstruierte, extrudierte Fassadenflächen ersetzt.
+- Fenster- und Türbereiche werden als innere Konturen (Shape-Holes) aus der Wandgeometrie ausgespart.
+- Die Fensterverglasung und das Türblatt bleiben separate Bauteile und sitzen in den ausgesparten Bereichen.
+- Die Geometrie wird ohne zusätzliche Laufzeit-Abhängigkeit mit Three.js erzeugt.
+
+## Prüfungen
+- Regressionstest prüft mit Raycasts, dass Strahlen durch ein Frontfenster und die Eingangstür die Wand nicht treffen.
+- Bestehende Topologieprüfung des Wandmeshes bleibt aktiv.
+- GitHub Actions Ergebnis wird nach Abschluss ergänzt.
+
+## Grenzen
+- Die Fassaden sind vier extrudierte Wandkörper, die an den Gebäudeecken zusammentreffen. Eine umfassende Prüfung auf Eck-Überlappungen, Normalenkonsistenz und visuelle Spalten bleibt Teil der weiteren Qualitätsprüfung.
+- Fensterrahmen und Türrahmen sind noch nicht Bestandteil dieses Schritts.
+- Browser-/iPhone-Sichtprüfung ist separat erforderlich.

@@ -151,12 +151,76 @@ function createFacadeDoor(building, width, height, depth) {
   return { width: doorWidth, height: doorHeight };
 }
 
-function createFacades(building, { width, depth, height, windowRows, windowColumns }) {
+function createWallFacade(width, height, openings, thickness) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-width / 2, 0);
+  shape.lineTo(width / 2, 0);
+  shape.lineTo(width / 2, height);
+  shape.lineTo(-width / 2, height);
+  shape.closePath();
+
+  for (const opening of openings) {
+    const hole = new THREE.Path();
+    const left = opening.x - opening.width / 2;
+    const right = opening.x + opening.width / 2;
+    const bottom = opening.y;
+    const top = opening.y + opening.height;
+    hole.moveTo(left, bottom);
+    hole.lineTo(left, top);
+    hole.lineTo(right, top);
+    hole.lineTo(right, bottom);
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness, bevelEnabled: false, curveSegments: 1
+  });
+  geometry.translate(0, 0, -thickness / 2);
+  return geometry;
+}
+
+function createClosedWallMesh({ width, depth, height, door, windows, color }) {
+  const thickness = Math.min(0.22, Math.max(0.14, Math.min(width, depth) * 0.035));
+  const facadeGeometries = [
+    { width, openings: [door, ...windows.front], rotation: 0, x: 0, z: depth / 2 },
+    { width, openings: windows.back, rotation: Math.PI, x: 0, z: -depth / 2 },
+    { width: depth, openings: windows.right, rotation: Math.PI / 2, x: width / 2, z: 0 },
+    { width: depth, openings: windows.left, rotation: -Math.PI / 2, x: -width / 2, z: 0 }
+  ];
+  const positions = [];
+  for (const facade of facadeGeometries) {
+    const geometry = createWallFacade(facade.width, height, facade.openings, thickness);
+    geometry.applyMatrix4(new THREE.Matrix4().makeRotationY(facade.rotation));
+    geometry.translate(facade.x, 0, facade.z);
+    const attribute = geometry.getAttribute('position');
+    for (let i = 0; i < attribute.count; i += 1) {
+      positions.push(attribute.getX(i), attribute.getY(i), attribute.getZ(i));
+    }
+    geometry.dispose();
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  const walls = new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({ color, roughness: 0.84, side: THREE.DoubleSide })
+  );
+  walls.name = 'building-walls';
+  walls.castShadow = true;
+  walls.receiveShadow = true;
+  walls.userData.role = 'four-facade-solid-wall-shell';
+  walls.userData.openingCount = 1 + FACADES.reduce((sum, facade) => sum + windows[facade].length, 0);
+  return walls;
+}
+
+function createFacades(building, { width, depth, height, windowRows, windowColumns, wallColor }) {
   const material = new THREE.MeshStandardMaterial({
     color: '#8eb6c5', roughness: 0.32, metalness: 0.12
   });
   const frontDoor = createFacadeDoor(building, width, height, depth);
   const counts = Object.fromEntries(FACADES.map((facade) => [facade, 0]));
+  const openings = Object.fromEntries(FACADES.map((facade) => [facade, []]));
 
   for (const facade of FACADES) {
     const facadeWidth = facade === 'front' || facade === 'back' ? width : depth;
@@ -170,12 +234,17 @@ function createFacades(building, { width, depth, height, windowRows, windowColum
           Math.abs(horizontal) < (frontDoor.width / 2 + windowWidth / 2 + 0.08) &&
           y - windowHeight / 2 < frontDoor.height + 0.08;
         if (isFrontDoorZone) continue;
-        createFacadeWindow(building, facade, horizontal, y, windowWidth, windowHeight,
+        createFacadeWindow(building, facade, horizontal, y + windowHeight / 2, windowWidth, windowHeight,
           facade === 'front' || facade === 'back' ? depth : width, material);
+        openings[facade].push({ x: horizontal, y: y - windowHeight / 2, width: windowWidth, height: windowHeight });
         counts[facade] += 1;
       }
     }
   }
+  building.add(createClosedWallMesh({
+    width, depth, height, door: { x: 0, y: 0, width: frontDoor.width, height: frontDoor.height },
+    windows: openings, color: wallColor
+  }));
   return { counts, doorCount: 1 };
 }
 
@@ -204,17 +273,6 @@ export function createBuildingGroup({
     wallBaseY: 0, wallTopY: height
   };
 
-  const walls = new THREE.Mesh(
-    new THREE.BoxGeometry(width, height, depth),
-    new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.84 })
-  );
-  walls.name = 'building-walls';
-  walls.position.y = height / 2;
-  walls.castShadow = true;
-  walls.receiveShadow = true;
-  walls.userData.role = 'closed-building-body';
-  building.add(walls);
-
   if (roofType === 'gable') {
     building.add(createGableRoof(width * 1.06, depth * 1.06, height, roofHeight, roofColor));
   } else {
@@ -229,7 +287,7 @@ export function createBuildingGroup({
     building.add(roof);
   }
 
-  const facadeReport = createFacades(building, { width, depth, height, windowRows, windowColumns });
+  const facadeReport = createFacades(building, { width, depth, height, windowRows, windowColumns, wallColor });
   building.userData.facadeReport = facadeReport;
   return building;
 }

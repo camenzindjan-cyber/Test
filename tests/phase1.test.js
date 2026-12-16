@@ -184,3 +184,26 @@ test('Facade opening counts remain zero when windows are disabled but door remai
   assert.equal(report.allFacadesHaveWindows, false);
   assert.equal(report.valid, false);
 });
+
+test('Facade and entrance openings are real gaps in the wall mesh', () => {
+  const building = createBuildingGroup({
+    width: 4.2, depth: 4.5, height: 5.5, roofType: 'gable',
+    windowRows: 2, windowColumns: 2, isReference: true
+  });
+  const walls = building.getObjectByName('building-walls');
+  const door = building.getObjectByName('building-door');
+  building.updateMatrixWorld(true);
+  const raycaster = new THREE.Raycaster();
+  const frontWindow = building.children.find((child) =>
+    child.name === 'building-window' && child.userData.facade === 'front'
+  );
+  assert.ok(frontWindow, 'reference building should have a front window');
+  const windowOrigin = frontWindow.position.clone().add(new THREE.Vector3(0, 0, 1));
+  raycaster.set(windowOrigin, new THREE.Vector3(0, 0, -1));
+  assert.equal(raycaster.intersectObject(walls, false).length, 0,
+    'ray through glazing should pass through the wall opening');
+  const doorOrigin = new THREE.Vector3(0, door.userData.height / 2, 4);
+  raycaster.set(doorOrigin, new THREE.Vector3(0, 0, -1));
+  assert.equal(raycaster.intersectObject(walls, false).length, 0,
+    'ray through entrance should pass through the wall opening');
+});

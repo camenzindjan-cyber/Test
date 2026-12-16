@@ -85,7 +85,7 @@ Diese Qualitätsphase hat Vorrang vor weiteren Funktions- oder Szenenerweiterung
 
 **Lernziel:** Ein belastbares Verfahren für hochwertige, überprüfbare 3D-Objekte entwickeln, bevor die Szene vergrössert oder weitere Funktionen ergänzt werden.
 
-**Status:** Schritt 1 – Gebäudekörper/Grundgeometrie implementiert und geprüft (15/15 Tests). Schritt 2 – Fassadenfenster auf allen vier Seiten und eine Eingangstür implementiert; automatische Prüfung läuft. Sichtprüfung bleibt offen. Fenster und Tür sind derzeit aufgesetzte Elemente, noch keine ausgeschnittenen Wandöffnungen.
+**Status:** Schritt 1 – Gebäudekörper/Grundgeometrie implementiert und geprüft (15/15 Tests). Schritt 2 – Fenster und Tür auf allen vier Fassadenseitenpositionen implementiert; Schritt 3 ersetzt die durchgehende Wand durch extrudierte Fassaden mit echten ausgesparten Fenster- und Türöffnungen. Automatische Prüfung und visuelle Kontrolle laufen/bleiben separat offen.
 
 ### Phase 3 – Steuerung und Benutzeroberfläche
 
