@@ -1,0 +1,54 @@
+name: Pirate Bay – Mobile Web Validation
+
+on:
+  push:
+    branches:
+      - fix/pirate-bay-mobile-ocean
+    paths:
+      - "Pirate Bay/**"
+      - ".github/workflows/pirate-bay-mobile-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pirate-bay-mobile-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Static mobile-web validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate HTML, import map and mobile safeguards
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "Pirate Bay/index.html"
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('Pirate Bay/index.html', 'utf8');
+          const importMapMatch = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+          if (!importMapMatch) throw new Error('Importmap fehlt');
+          const importMap = JSON.parse(importMapMatch[1]);
+          if (!importMap.imports?.three || !importMap.imports?.['three/addons/']) throw new Error('Three.js Importmap unvollständig');
+          for (const token of ['100dvh', 'visualViewport', 'OrbitControls', 'webglcontextlost', 'maxDistance = 520', 'pixelRatioLimit']) {
+            if (!html.includes(token)) throw new Error('Mobile-Schutz fehlt: ' + token);
+          }
+          if (html.includes('.glb') || html.includes('gltf')) throw new Error('Externe 3D-Datei unerwartet referenziert');
+          console.log('HTML/Importmap/mobile safeguards: OK');
+          const moduleMatch = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+          if (!moduleMatch) throw new Error('ES-Modul fehlt');
+          fs.writeFileSync('/tmp/pirate-bay-module.mjs', moduleMatch[1]);
+          NODE
+          node --check /tmp/pirate-bay-module.mjs
+          echo "JavaScript syntax: OK"
