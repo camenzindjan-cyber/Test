@@ -91,6 +91,10 @@ test('Flat and gable roofs pass geometry validation with finite vertices', () =>
     const report = inspectBuildingGeometry(building);
     assert.equal(report.valid, true, JSON.stringify(report.wallTopology));
     assert.equal(report.roofCount, 1);
+    assert.equal(report.roofTopology.valid, true, JSON.stringify(report.roofTopology));
+    assert.equal(report.roofTopology.boundaryEdgeCount, 0);
+    assert.equal(report.roofTopology.nonManifoldEdgeCount, 0);
+    assert.equal(report.roofTopology.degenerateTriangleCount, 0);
     assert.equal(report.invalidVertexCount, 0);
     assert.ok(report.meshCount >= 2);
     assert.equal(report.wallTopology.boundaryEdgeCount, 0);
@@ -207,4 +211,25 @@ test('Facade and entrance openings are real gaps in the wall mesh', () => {
   const doorHits = raycaster.intersectObject(walls, false);
   assert.ok(doorHits.length > 0 && doorHits[0].distance > 5.5,
     'ray through entrance should miss the front wall and only reach the rear wall');
+});
+
+test('Gable roof preserves hard edges with flat face normals', () => {
+  const building = createBuildingGroup({
+    width: 5, depth: 4, height: 8, roofType: 'gable', roofHeight: 1.5
+  });
+  const roof = building.getObjectByName('building-roof-gable');
+  const positions = roof.geometry.getAttribute('position');
+  const normals = roof.geometry.getAttribute('normal');
+  assert.equal(positions.count, 24);
+  for (let triangle = 0; triangle < positions.count; triangle += 3) {
+    const first = new THREE.Vector3().fromBufferAttribute(normals, triangle);
+    const second = new THREE.Vector3().fromBufferAttribute(normals, triangle + 1);
+    const third = new THREE.Vector3().fromBufferAttribute(normals, triangle + 2);
+    assert.ok(first.distanceTo(second) < 1e-6);
+    assert.ok(first.distanceTo(third) < 1e-6);
+  }
+  const gableNormal = new THREE.Vector3().fromBufferAttribute(normals, 0);
+  const slopeNormal = new THREE.Vector3().fromBufferAttribute(normals, 6);
+  assert.ok(gableNormal.dot(slopeNormal) < 0.99,
+    'gable end and roof slope must retain a hard edge');
 });

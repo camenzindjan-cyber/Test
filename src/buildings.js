@@ -112,10 +112,12 @@ function createGableRoof(width, depth, wallHeight, roofHeight, color) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geometry.setIndex(indices);
-  geometry.computeVertexNormals();
+  const flatGeometry = geometry.toNonIndexed();
+  geometry.dispose();
+  flatGeometry.computeVertexNormals();
   const roof = new THREE.Mesh(
-    geometry,
-    new THREE.MeshStandardMaterial({ color, roughness: 0.88, side: THREE.DoubleSide })
+    flatGeometry,
+    new THREE.MeshStandardMaterial({ color, roughness: 0.88, side: THREE.DoubleSide, flatShading: true })
   );
   roof.name = 'building-roof-gable';
   roof.castShadow = true;
@@ -361,13 +363,18 @@ export function inspectBuildingGeometry(building) {
   let windowCount = 0;
   let doorCount = 0;
   let roofCount = 0;
+  let roofTopology = null;
   let wallTopology = null;
   const facadeWindowCounts = Object.fromEntries(FACADES.map((facade) => [facade, 0]));
 
   building.traverse((object) => {
     if (!object.isMesh) return;
     meshCount += 1;
-    if (object.name.startsWith('building-roof-')) roofCount += 1;
+    if (object.name.startsWith('building-roof-')) {
+      roofCount += 1;
+      roofTopology = inspectMeshTopology(object);
+      invalidVertexCount += roofTopology.invalidVertexCount;
+    }
     if (object.name === 'building-window') {
       windowCount += 1;
       if (facadeWindowCounts[object.userData.facade] !== undefined) {
@@ -385,8 +392,9 @@ export function inspectBuildingGeometry(building) {
   const allFacadesHaveWindows = FACADES.every((facade) => facadeWindowCounts[facade] > 0);
   return {
     meshCount, roofCount, windowCount, doorCount, facadeWindowCounts,
-    allFacadesHaveWindows, invalidVertexCount, wallTopology,
-    valid: meshCount >= 2 && roofCount === 1 && wallTopology?.valid === true &&
-      invalidVertexCount === 0 && allFacadesHaveWindows && doorCount === 1
+    allFacadesHaveWindows, invalidVertexCount, roofTopology, wallTopology,
+    valid: meshCount >= 2 && roofCount === 1 && roofTopology?.valid === true &&
+      wallTopology?.valid === true && invalidVertexCount === 0 &&
+      allFacadesHaveWindows && doorCount === 1
   };
 }
