@@ -53,7 +53,7 @@ const setStatus = (message, error=false) => {
   statusEl.classList.toggle('error', error);
 };
 
-let scene, camera, renderer, controls, clock, waterGeometry, waterPosition, basePositions;
+let scene, camera, renderer, controls, clock, waterGeometry, waterPosition, basePositions, waterMaterial;
 let autoRotate = true;
 let lastInput = 0;
 
@@ -96,7 +96,8 @@ function createOcean() {
   scene.add(sun);
 
   // Eine einzige, grosse Meeresfläche: absichtlich keinerlei Inseln oder Props.
-  waterGeometry = new THREE.PlaneGeometry(1000, 1000, 110, 110);
+  const waterSegments = mobileDevice ? 156 : 220;
+  waterGeometry = new THREE.PlaneGeometry(1000, 1000, waterSegments, waterSegments);
   waterGeometry.rotateX(-Math.PI / 2);
   waterPosition = waterGeometry.attributes.position;
   basePositions = waterPosition.array.slice();
@@ -104,14 +105,16 @@ function createOcean() {
   // Türkisblaues Wasser mit sichtbaren Low-Poly-Facetten und bewegten Wellenfarben.
   const vertexColors = new Float32Array(waterPosition.count * 3);
   waterGeometry.setAttribute('color', new THREE.BufferAttribute(vertexColors, 3));
-  const oceanMaterial = new THREE.MeshStandardMaterial({
+  waterMaterial = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.22,
-    metalness: 0.08,
-    flatShading: true
+    roughness: 0.19,
+    metalness: 0.04,
+    clearcoat: 0.72,
+    clearcoatRoughness: 0.16,
+    flatShading: false
   });
-  const ocean = new THREE.Mesh(waterGeometry, oceanMaterial);
+  const ocean = new THREE.Mesh(waterGeometry, waterMaterial);
   scene.add(ocean);
 
   controls = new OrbitControls(camera, renderer.domElement);
@@ -130,7 +133,7 @@ function createOcean() {
   controls.rotateSpeed = 0.65;
 
   clock = new THREE.Clock();
-  setStatus(`Bereit · Three.js r${THREE.REVISION} · Mobile Web · Türkisblaues Wellenmeer`);
+  setStatus(`Bereit · Three.js r${THREE.REVISION} · animiertes Türkiswasser`);
   loading.classList.add('hide');
   window.setTimeout(() => loading.remove(), 550);
 }
@@ -153,17 +156,19 @@ function animate() {
     for (let i = 0, vertex = 0; i < values.length; i += 3, vertex++) {
       const x = basePositions[i];
       const z = basePositions[i + 2];
-      const waveA = Math.sin(x * 0.030 + z * 0.010 + elapsed * 0.85) * 1.05;
-      const waveB = Math.cos(z * 0.038 - x * 0.014 - elapsed * 0.68) * 0.78;
-      const waveC = Math.sin((x + z) * 0.052 + elapsed * 0.52) * 0.42;
-      const waveD = Math.cos((x - z) * 0.018 + elapsed * 0.38) * 0.30;
-      const waveHeight = waveA + waveB + waveC + waveD;
+      const swell1 = Math.sin(x * 0.018 + z * 0.008 + elapsed * 0.72) * 1.75;
+      const swell2 = Math.cos(z * 0.026 - x * 0.012 - elapsed * 0.58) * 1.20;
+      const crossWave = Math.sin((x + z) * 0.043 + elapsed * 0.82) * 0.62;
+      const shortWave = Math.cos((x - z) * 0.071 + elapsed * 1.12) * 0.26;
+      const waveHeight = swell1 + swell2 + crossWave + shortWave;
       values[i + 1] = waveHeight;
-      const crest = THREE.MathUtils.clamp((waveHeight + 1.7) / 4.8, 0, 1);
-      const shimmer = 0.90 + crest * 0.20;
-      colors[vertex * 3] = 0.10 * shimmer;
-      colors[vertex * 3 + 1] = 0.70 * shimmer;
-      colors[vertex * 3 + 2] = 0.78 * shimmer;
+      const crest = THREE.MathUtils.clamp((waveHeight + 1.15) / 4.6, 0, 1);
+      const trough = THREE.MathUtils.clamp((-waveHeight - 1.0) / 4.0, 0, 1);
+      const shimmer = 0.92 + crest * 0.28;
+      // Saturated tropical turquoise; wave crests brighten into sea-glass highlights.
+      colors[vertex * 3] = 0.045 + crest * 0.10;
+      colors[vertex * 3 + 1] = (0.57 + crest * 0.23 - trough * 0.08) * shimmer;
+      colors[vertex * 3 + 2] = (0.72 + crest * 0.19 - trough * 0.05) * shimmer;
     }
     waterPosition.needsUpdate = true;
     waterGeometry.attributes.color.needsUpdate = true;
