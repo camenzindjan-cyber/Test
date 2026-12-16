@@ -190,7 +190,12 @@ function createClosedWallMesh({ width, depth, height, door, windows, color }) {
   ];
   const positions = [];
   for (const facade of facadeGeometries) {
-    const geometry = createWallFacade(facade.width, height, facade.openings, thickness);
+    const indexedGeometry = createWallFacade(facade.width, height, facade.openings, thickness);
+    // ExtrudeGeometry is indexed: expand its index before merging facade triangles.
+    // Copying the raw position buffer would connect vertices in storage order rather
+    // than triangle order and produce an invalid, apparently open wall shell.
+    const geometry = indexedGeometry.toNonIndexed();
+    indexedGeometry.dispose();
     geometry.applyMatrix4(new THREE.Matrix4().makeRotationY(facade.rotation));
     geometry.translate(facade.x, 0, facade.z);
     const attribute = geometry.getAttribute('position');
