@@ -89,7 +89,7 @@ test('Flat and gable roofs pass geometry validation with finite vertices', () =>
   for (const roofType of ['flat', 'gable']) {
     const building = createBuildingGroup({ width: 5, depth: 4, height: 8, roofType });
     const report = inspectBuildingGeometry(building);
-    assert.equal(report.valid, true);
+    assert.equal(report.valid, true, JSON.stringify(report.wallTopology));
     assert.equal(report.roofCount, 1);
     assert.equal(report.invalidVertexCount, 0);
     assert.ok(report.meshCount >= 2);
@@ -148,8 +148,8 @@ test('Reference building records a consistent rectangular footprint and closed b
 test('Topology inspection detects an open wall mesh', () => {
   const building = createBuildingGroup({ width: 8, depth: 6, height: 10, roofType: 'flat' });
   const walls = building.getObjectByName('building-walls');
-  const indices = walls.geometry.getIndex().array;
-  walls.geometry.setIndex(Array.from(indices).slice(0, -3));
+  const positions = walls.geometry.getAttribute('position').array;
+  walls.geometry.setAttribute('position', new THREE.Float32BufferAttribute(Array.from(positions).slice(0, -9), 3));
   const report = inspectMeshTopology(walls);
   assert.equal(report.valid, false);
   assert.ok(report.boundaryEdgeCount > 0);
@@ -204,6 +204,7 @@ test('Facade and entrance openings are real gaps in the wall mesh', () => {
     'ray through glazing should pass through the wall opening');
   const doorOrigin = new THREE.Vector3(0, door.userData.height / 2, 4);
   raycaster.set(doorOrigin, new THREE.Vector3(0, 0, -1));
-  assert.equal(raycaster.intersectObject(walls, false).length, 0,
-    'ray through entrance should pass through the wall opening');
+  const doorHits = raycaster.intersectObject(walls, false);
+  assert.ok(doorHits.length > 0 && doorHits[0].distance > 5.5,
+    'ray through entrance should miss the front wall and only reach the rear wall');
 });
