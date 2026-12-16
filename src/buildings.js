@@ -162,83 +162,69 @@ function createFacadeDoor(building, width, height, depth) {
 }
 
 function createWallFacade(width, height, openings, thickness) {
-  // Doorways touch the lower boundary and therefore belong in the outer
-  // contour as notches, not in the interior-hole list used by Earcut.
-  const doorways = openings
-    .filter((opening) => Math.abs(opening.y) <= 1e-8)
-    .sort((a, b) => a.x - b.x);
-  const windows = openings.filter((opening) => Math.abs(opening.y) > 1e-8);
-  const contour = [new THREE.Vector2(-width / 2, 0)];
-  for (const doorway of doorways) {
-    const left = doorway.x - doorway.width / 2;
-    const right = doorway.x + doorway.width / 2;
-    const top = doorway.height;
-    if (left <= -width / 2 || right >= width / 2 || top >= height) {
-      throw new RangeError('Doorway must fit inside the facade footprint.');
-    }
-    const previous = contour[contour.length - 1];
-    if (left <= previous.x) throw new RangeError('Doorway openings must not overlap.');
-    contour.push(
-      new THREE.Vector2(left, 0),
-      new THREE.Vector2(left, top),
-      new THREE.Vector2(right, top),
-      new THREE.Vector2(right, 0)
-    );
-  }
-  contour.push(
-    new THREE.Vector2(width / 2, 0),
-    new THREE.Vector2(width / 2, height),
-    new THREE.Vector2(-width / 2, height)
-  );
-
-  const holes = windows.map((opening) => {
+  const half = thickness / 2;
+  const epsilon = 1e-8;
+  const xValues = [-width / 2, width / 2];
+  const yValues = [0, height];
+  for (const opening of openings) {
     const left = opening.x - opening.width / 2;
     const right = opening.x + opening.width / 2;
     const bottom = opening.y;
     const top = opening.y + opening.height;
-    if (left <= -width / 2 || right >= width / 2 || bottom <= 0 || top >= height) {
-      throw new RangeError('Window opening must be strictly inside the facade.');
+    if (left < -width / 2 - epsilon || right > width / 2 + epsilon ||
+        bottom < -epsilon || top > height + epsilon || opening.width <= 0 || opening.height <= 0) {
+      throw new RangeError('Facade opening must fit inside the facade.');
     }
-    return [
-      new THREE.Vector2(left, bottom),
-      new THREE.Vector2(left, top),
-      new THREE.Vector2(right, top),
-      new THREE.Vector2(right, bottom)
-    ];
-  });
+    xValues.push(left, right);
+    yValues.push(bottom, top);
+  }
+  const uniqueSorted = (values) => [...new Set(values.map((value) => Number(value.toFixed(8))))].sort((a, b) => a - b);
+  const xs = uniqueSorted(xValues);
+  const ys = uniqueSorted(yValues);
+  const occupied = [];
+  const cellKey = (i, j) => i + ',' + j;
 
-  const faces = THREE.ShapeUtils.triangulateShape(contour, holes);
-  const boundaryLoops = [contour, ...holes];
-  const vertices = boundaryLoops.flat();
-  const positions = [];
-  const halfThickness = thickness / 2;
-  const pushTriangle = (a, b, c) => {
-    positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-  };
-  const pointAt = (index, z) => ({
-    x: vertices[index].x,
-    y: vertices[index].y,
-    z
-  });
-
-  for (const [a, b, c] of faces) {
-    pushTriangle(pointAt(a, -halfThickness), pointAt(b, -halfThickness), pointAt(c, -halfThickness));
-    pushTriangle(pointAt(c, halfThickness), pointAt(b, halfThickness), pointAt(a, halfThickness));
+  for (let j = 0; j < ys.length - 1; j += 1) {
+    for (let i = 0; i < xs.length - 1; i += 1) {
+      const centerX = (xs[i] + xs[i + 1]) / 2;
+      const centerY = (ys[j] + ys[j + 1]) / 2;
+      const isOpening = openings.some((opening) =>
+        centerX > opening.x - opening.width / 2 - epsilon &&
+        centerX < opening.x + opening.width / 2 + epsilon &&
+        centerY > opening.y - epsilon &&
+        centerY < opening.y + opening.height + epsilon
+      );
+      if (!isOpening) occupied.push({ i, j, key: cellKey(i, j) });
+    }
   }
 
-  let offset = 0;
-  for (const loop of boundaryLoops) {
-    for (let i = 0; i < loop.length; i += 1) {
-      const aIndex = offset + i;
-      const bIndex = offset + (i + 1) % loop.length;
-      const aFront = pointAt(aIndex, -halfThickness);
-      const bFront = pointAt(bIndex, -halfThickness);
-      const aBack = pointAt(aIndex, halfThickness);
-      const bBack = pointAt(bIndex, halfThickness);
-      pushTriangle(aFront, bFront, bBack);
-      pushTriangle(aFront, bBack, aBack);
-    }
-    offset += loop.length;
+  const occupiedSet = new Set(occupied.map((cell) => cell.key));
+  const positions = [];
+  const point = (x, y, z) => ({ x, y, z });
+  const triangle = (a, b, c) => positions.push(
+    a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z
+  );
+  const quad = (a, b, c, d) => {
+    triangle(a, b, c);
+    triangle(a, c, d);
+  };
+  const front = (x, y) => point(x, y, half);
+  const back = (x, y) => point(x, y, -half);
+
+  for (const { i, j } of occupied) {
+    const x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1];
+    quad(front(x0, y0), front(x1, y0), front(x1, y1), front(x0, y1));
+    quad(back(x0, y0), back(x0, y1), back(x1, y1), back(x1, y0));
+
+    const hasLeft = i > 0 && occupiedSet.has(cellKey(i - 1, j));
+    const hasRight = i < xs.length - 2 && occupiedSet.has(cellKey(i + 1, j));
+    const hasBottom = j > 0 && occupiedSet.has(cellKey(i, j - 1));
+    const hasTop = j < ys.length - 2 && occupiedSet.has(cellKey(i, j + 1));
+
+    if (!hasLeft) quad(back(x0, y0), front(x0, y0), front(x0, y1), back(x0, y1));
+    if (!hasRight) quad(back(x1, y0), back(x1, y1), front(x1, y1), front(x1, y0));
+    if (!hasBottom) quad(back(x0, y0), back(x1, y0), front(x1, y0), front(x0, y0));
+    if (!hasTop) quad(back(x0, y1), front(x0, y1), front(x1, y1), back(x1, y1));
   }
 
   const geometry = new THREE.BufferGeometry();
