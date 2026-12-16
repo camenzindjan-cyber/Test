@@ -1,0 +1,56 @@
+name: Pirate Bay – GitHub Pages Deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Pirate Bay page while preserving the existing site
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout current published site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: public
+
+      - name: Checkout current Pirate Bay mobile branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/pirate-bay-mobile-ocean
+          path: source
+
+      - name: Add standalone Pirate Bay page
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "source/Pirate Bay/index.html"
+          mkdir -p public/pirate-bay
+          cp "source/Pirate Bay/index.html" public/pirate-bay/index.html
+          test -s public/pirate-bay/index.html
+          grep -q 'type="importmap"' public/pirate-bay/index.html
+          grep -q 'webglcontextlost' public/pirate-bay/index.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload complete site with Pirate Bay addition
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
