@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
-import { createBuildingGroup, inspectBuildingGeometry, inspectMeshTopology } from '../src/buildings.js';
+import { createBuildingGroup, inspectBuildingGeometry, inspectMeshTopology, inspectRoofWallConnection } from '../src/buildings.js';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -232,4 +232,36 @@ test('Gable roof preserves hard edges with flat face normals', () => {
   const slopeNormal = new THREE.Vector3().fromBufferAttribute(normals, 6);
   assert.ok(gableNormal.dot(slopeNormal) < 0.99,
     'gable end and roof slope must retain a hard edge');
+});
+
+
+test('Flat and gable roofs meet the wall top and cover the complete footprint', () => {
+  for (const roofType of ['flat', 'gable']) {
+    const building = createBuildingGroup({
+      x: 3, z: -2, width: 5, depth: 4, height: 8,
+      roofType, roofHeight: 1.5, isReference: true
+    });
+    const report = inspectRoofWallConnection(building);
+    assert.equal(report.valid, true, JSON.stringify(report));
+    assert.equal(report.wallReachesRoofEave, true);
+    assert.equal(report.roofStartsAtWallTop, true);
+    assert.equal(report.roofCoversFootprint, true);
+    assert.ok(report.overhang.left > 0);
+    assert.ok(report.overhang.right > 0);
+    assert.ok(report.overhang.front > 0);
+    assert.ok(report.overhang.back > 0);
+    assert.equal(inspectBuildingGeometry(building).valid, true);
+  }
+});
+
+test('Roof-wall inspection detects a vertical gap above the wall', () => {
+  const building = createBuildingGroup({
+    width: 5, depth: 4, height: 8, roofType: 'gable', roofHeight: 1.5
+  });
+  building.getObjectByName('building-roof-gable').position.y += 0.25;
+  const report = inspectRoofWallConnection(building);
+  assert.equal(report.valid, false);
+  assert.equal(report.wallReachesRoofEave, true);
+  assert.equal(report.roofStartsAtWallTop, false);
+  assert.equal(inspectBuildingGeometry(building).valid, false);
 });

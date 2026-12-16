@@ -356,6 +356,49 @@ export function createBuildingGroup({
   return building;
 }
 
+
+export function inspectRoofWallConnection(building, tolerance = 1e-5) {
+  if (!building?.isGroup) throw new TypeError('Expected a THREE.Group building.');
+  if (!Number.isFinite(tolerance) || tolerance < 0) {
+    throw new TypeError('Tolerance must be a non-negative finite number.');
+  }
+  const roof = building.children.find((child) => child.isMesh && child.name.startsWith('building-roof-'));
+  const walls = building.getObjectByName('building-walls');
+  if (!roof || !walls) return { valid: false, reason: 'Roof or wall mesh is missing.' };
+
+  building.updateMatrixWorld(true);
+  const roofBounds = new THREE.Box3().setFromObject(roof);
+  const wallBounds = new THREE.Box3().setFromObject(walls);
+  const footprint = building.userData.footprint;
+  const wallTopY = building.position.y + building.userData.wallTopY;
+  const expected = {
+    minX: building.position.x + footprint.minX,
+    maxX: building.position.x + footprint.maxX,
+    minZ: building.position.z + footprint.minZ,
+    maxZ: building.position.z + footprint.maxZ
+  };
+  const roofCoversFootprint =
+    roofBounds.min.x <= expected.minX + tolerance &&
+    roofBounds.max.x >= expected.maxX - tolerance &&
+    roofBounds.min.z <= expected.minZ + tolerance &&
+    roofBounds.max.z >= expected.maxZ - tolerance;
+  const wallReachesRoofEave = Math.abs(wallBounds.max.y - wallTopY) <= tolerance;
+  const roofStartsAtWallTop = Math.abs(roofBounds.min.y - wallTopY) <= tolerance;
+
+  return {
+    valid: roofCoversFootprint && wallReachesRoofEave && roofStartsAtWallTop,
+    roofCoversFootprint, wallReachesRoofEave, roofStartsAtWallTop,
+    wallTopY, roofBottomY: roofBounds.min.y,
+    roofBounds: { min: roofBounds.min.toArray(), max: roofBounds.max.toArray() },
+    overhang: {
+      left: expected.minX - roofBounds.min.x,
+      right: roofBounds.max.x - expected.maxX,
+      front: expected.minZ - roofBounds.min.z,
+      back: roofBounds.max.z - expected.maxZ
+    }
+  };
+}
+
 export function inspectBuildingGeometry(building) {
   if (!building?.isGroup) throw new TypeError('Expected a THREE.Group building.');
   let meshCount = 0;
@@ -390,11 +433,12 @@ export function inspectBuildingGeometry(building) {
   });
 
   const allFacadesHaveWindows = FACADES.every((facade) => facadeWindowCounts[facade] > 0);
+  const roofWallConnection = inspectRoofWallConnection(building);
   return {
     meshCount, roofCount, windowCount, doorCount, facadeWindowCounts,
-    allFacadesHaveWindows, invalidVertexCount, roofTopology, wallTopology,
+    allFacadesHaveWindows, invalidVertexCount, roofTopology, wallTopology, roofWallConnection,
     valid: meshCount >= 2 && roofCount === 1 && roofTopology?.valid === true &&
-      wallTopology?.valid === true && invalidVertexCount === 0 &&
+      wallTopology?.valid === true && roofWallConnection.valid && invalidVertexCount === 0 &&
       allFacadesHaveWindows && doorCount === 1
   };
 }

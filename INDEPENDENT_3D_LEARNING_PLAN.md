@@ -87,6 +87,8 @@ Diese Qualitätsphase hat Vorrang vor weiteren Funktions- oder Szenenerweiterung
 
 **Status:** Schritt 1 – Gebäudekörper/Grundgeometrie implementiert und geprüft (15/15 Tests). Schritt 2 – Fenster und Tür auf allen vier Fassadenseitenpositionen implementiert; Schritt 3 ersetzt die durchgehende Wand durch extrudierte Fassaden mit echten ausgesparten Fenster- und Türöffnungen. Automatische Prüfung und visuelle Kontrolle laufen/bleiben separat offen.
 
+**Phase-2B-Prüffortschritt (16.12.2026):** Die Dach-Wand-Prüfung kontrolliert jetzt die Wandoberkante, die Dachunterkante und die vollständige Überdeckung des Gebäudegrundrisses. Die Dachüberstände werden je Seite ausgegeben. Es handelt sich um eine Bounding-Box-/Höhenprüfung; sie ersetzt noch keine flächenbasierte Schnitt-, Volumen- oder Sichtprüfung.
+
 ### Phase 3 – Steuerung und Benutzeroberfläche
 
 - Maus- und Tastatursteuerung.
