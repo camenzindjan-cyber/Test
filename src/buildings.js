@@ -162,31 +162,65 @@ function createFacadeDoor(building, width, height, depth) {
 }
 
 function createWallFacade(width, height, openings, thickness) {
-  const shape = new THREE.Shape();
-  shape.moveTo(-width / 2, 0);
-  shape.lineTo(width / 2, 0);
-  shape.lineTo(width / 2, height);
-  shape.lineTo(-width / 2, height);
-  shape.closePath();
-
-  for (const opening of openings) {
-    const hole = new THREE.Path();
+  const contour = [
+    new THREE.Vector2(-width / 2, 0),
+    new THREE.Vector2(width / 2, 0),
+    new THREE.Vector2(width / 2, height),
+    new THREE.Vector2(-width / 2, height)
+  ];
+  const holes = openings.map((opening) => {
     const left = opening.x - opening.width / 2;
     const right = opening.x + opening.width / 2;
     const bottom = opening.y;
     const top = opening.y + opening.height;
-    hole.moveTo(left, bottom);
-    hole.lineTo(left, top);
-    hole.lineTo(right, top);
-    hole.lineTo(right, bottom);
-    hole.closePath();
-    shape.holes.push(hole);
+    return [
+      new THREE.Vector2(left, bottom),
+      new THREE.Vector2(left, top),
+      new THREE.Vector2(right, top),
+      new THREE.Vector2(right, bottom)
+    ];
+  });
+
+  // Triangulate the front and back from one shared vertex list. Every contour
+  // edge is then reused verbatim by its matching extrusion/reveal quad.
+  const faces = THREE.ShapeUtils.triangulateShape(contour, holes);
+  const boundaryLoops = [contour, ...holes];
+  const vertices = boundaryLoops.flat();
+  const positions = [];
+  const halfThickness = thickness / 2;
+
+  const pushTriangle = (a, b, c) => {
+    positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+  };
+  const pointAt = (index, z) => ({
+    x: vertices[index].x,
+    y: vertices[index].y,
+    z
+  });
+
+  for (const [a, b, c] of faces) {
+    pushTriangle(pointAt(a, -halfThickness), pointAt(b, -halfThickness), pointAt(c, -halfThickness));
+    pushTriangle(pointAt(c, halfThickness), pointAt(b, halfThickness), pointAt(a, halfThickness));
   }
 
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: thickness, bevelEnabled: false, curveSegments: 1
-  });
-  geometry.translate(0, 0, -thickness / 2);
+  let offset = 0;
+  for (const loop of boundaryLoops) {
+    for (let i = 0; i < loop.length; i += 1) {
+      const aIndex = offset + i;
+      const bIndex = offset + (i + 1) % loop.length;
+      const aFront = pointAt(aIndex, -halfThickness);
+      const bFront = pointAt(bIndex, -halfThickness);
+      const aBack = pointAt(aIndex, halfThickness);
+      const bBack = pointAt(bIndex, halfThickness);
+      pushTriangle(aFront, bFront, bBack);
+      pushTriangle(aFront, bBack, aBack);
+    }
+    offset += loop.length;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
   return geometry;
 }
 
