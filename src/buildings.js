@@ -234,7 +234,7 @@ function createFacades(building, { width, depth, height, windowRows, windowColum
           Math.abs(horizontal) < (frontDoor.width / 2 + windowWidth / 2 + 0.08) &&
           y - windowHeight / 2 < frontDoor.height + 0.08;
         if (isFrontDoorZone) continue;
-        createFacadeWindow(building, facade, horizontal, y + windowHeight / 2, windowWidth, windowHeight,
+        createFacadeWindow(building, facade, horizontal, y, windowWidth, windowHeight,
           facade === 'front' || facade === 'back' ? depth : width, material);
         openings[facade].push({ x: horizontal, y: y - windowHeight / 2, width: windowWidth, height: windowHeight });
         counts[facade] += 1;
