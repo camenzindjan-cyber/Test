@@ -189,15 +189,18 @@ function createClosedWallMesh({ width, depth, height, door, windows, color }) {
     { width: depth, openings: windows.left, rotation: -Math.PI / 2, x: -width / 2, z: 0 }
   ];
   const positions = [];
+  const facadeTopology = [];
   for (const facade of facadeGeometries) {
-    const indexedGeometry = createWallFacade(facade.width, height, facade.openings, thickness);
-    // ExtrudeGeometry is indexed: expand its index before merging facade triangles.
-    // Copying the raw position buffer would connect vertices in storage order rather
-    // than triangle order and produce an invalid, apparently open wall shell.
-    const geometry = indexedGeometry.toNonIndexed();
-    indexedGeometry.dispose();
+    const geometry = createWallFacade(facade.width, height, facade.openings, thickness);
     geometry.applyMatrix4(new THREE.Matrix4().makeRotationY(facade.rotation));
     geometry.translate(facade.x, 0, facade.z);
+    const diagnosticMesh = new THREE.Mesh(geometry);
+    facadeTopology.push({
+      facade: facade.rotation === 0 ? 'front' :
+        facade.rotation === Math.PI ? 'back' :
+        facade.rotation > 0 ? 'right' : 'left',
+      ...inspectMeshTopology(diagnosticMesh)
+    });
     const attribute = geometry.getAttribute('position');
     for (let i = 0; i < attribute.count; i += 1) {
       positions.push(attribute.getX(i), attribute.getY(i), attribute.getZ(i));
@@ -215,6 +218,7 @@ function createClosedWallMesh({ width, depth, height, door, windows, color }) {
   walls.castShadow = true;
   walls.receiveShadow = true;
   walls.userData.role = 'four-facade-solid-wall-shell';
+  walls.userData.facadeTopology = facadeTopology;
   walls.userData.openingCount = 1 + FACADES.reduce((sum, facade) => sum + windows[facade].length, 0);
   return walls;
 }
@@ -320,6 +324,7 @@ export function inspectBuildingGeometry(building) {
     if (object.name === 'building-door') doorCount += 1;
     if (object.name === 'building-walls') {
       wallTopology = inspectMeshTopology(object);
+      wallTopology.facadeTopology = object.userData.facadeTopology;
       invalidVertexCount += wallTopology.invalidVertexCount;
     }
   });
