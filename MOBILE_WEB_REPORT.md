@@ -34,13 +34,19 @@
 - iPhone-/Android-getestet: nein
 - Veröffentlicht: nein
 
-## Pages-Deployment
-Der bisherige Pages-Run `49720906651` ist fehlgeschlagen, bevor ein Runner zugewiesen wurde. Es liegen keine Step-Logs vor; Ursache unbestätigt. Deshalb wurde kein weiterer Deployment-Versuch blind gestartet. Für einen funktionierenden öffentlichen HTTPS-Link muss diese Pages-Blockade zuerst geklärt werden.
+## Pages-Deployment – Workflow-Korrektur
+- Fehlerlauf `49720906651`: Job `153163957948` endete mit `failure`; `runner_id: 0`, leerer Runner-Name und keine Steps. Damit ist belegt, dass der Job vor einer Runner-Zuweisung abbrach. Die konkrete Plattformursache ist aus den verfügbaren Metadaten nicht bestimmbar.
+- Die mobile Validierung auf `ubuntu-latest` war separat erfolgreich (Run `49909605752`, Job `153818906661`).
+- Der Pages-Workflow war nur an `project/pirate-bay-phase1` gebunden und checkte dort die alte HTML-Datei aus. Das war ein zusätzlicher, bestätigter Konfigurationsfehler für den neuen mobilen Stand.
+- Korrigiert auf Branch `fix/pirate-bay-mobile-ocean`: Workflow-Dispatch statt automatischer Veröffentlichung bei jedem Push; Checkout der bestehenden Website aus `main`; Checkout der aktuellen Pirate-Bay-Datei aus `fix/pirate-bay-mobile-ocean`; Einfügen unter `public/pirate-bay/index.html`; minimale erforderliche Pages-Berechtigungen.
+- Workflow-Änderungscommit: `5fdd3a2cbe8658786e251f961c3d59d9bd53d9e0`.
+- Deployment wurde absichtlich noch nicht gestartet, damit ohne separate Freigabe keine Veröffentlichung erfolgt.
 
 ## Rücksetzpunkt
 Ausgangscommit: `4ded2ce41a6e561d92e2194e34039fd17e480d5a`.
 
 ## Offene Punkte
-- GitHub-Pages-Konfiguration bzw. Grund des Runner-losen Fehlschlags untersuchen.
-- Danach HTTPS-Bereitstellung durchführen.
+- GitHub-Pages-Einstellungen/Environment-Berechtigung bleiben zu verifizieren; der alte Runner-lose Fehlschlag hat keine eindeutige Ursache.
+- Workflow manuell starten, sobald die Veröffentlichung ausdrücklich freigegeben ist.
+- Danach HTTPS-Bereitstellung prüfen.
 - Anschliessend Safari/iPhone und Android-Browser tatsächlich testen.
