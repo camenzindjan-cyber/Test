@@ -1,0 +1,45 @@
+name: Pirate Bay – Preview Check
+
+on:
+  push:
+    branches:
+      - project/pirate-bay-phase1
+    paths:
+      - "Pirate Bay/**"
+      - ".github/workflows/pirate-bay-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pirate-bay-preview
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate and package preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "Pirate Bay/index.html"
+          test -s "Pirate Bay/README.md"
+          grep -q 'type="importmap"' "Pirate Bay/index.html"
+          grep -q 'from "three"' "Pirate Bay/index.html"
+          grep -q 'OrbitControls' "Pirate Bay/index.html"
+          grep -q 'webglcontextlost' "Pirate Bay/index.html"
+          echo "Pirate Bay static checks passed."
+
+      - name: Package preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: pirate-bay-phase1-preview
+          path: Pirate Bay/
+          if-no-files-found: error
+          retention-days: 7
