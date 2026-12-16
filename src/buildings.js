@@ -162,17 +162,43 @@ function createFacadeDoor(building, width, height, depth) {
 }
 
 function createWallFacade(width, height, openings, thickness) {
-  const contour = [
-    new THREE.Vector2(-width / 2, 0),
+  // Doorways touch the lower boundary and therefore belong in the outer
+  // contour as notches, not in the interior-hole list used by Earcut.
+  const doorways = openings
+    .filter((opening) => Math.abs(opening.y) <= 1e-8)
+    .sort((a, b) => a.x - b.x);
+  const windows = openings.filter((opening) => Math.abs(opening.y) > 1e-8);
+  const contour = [new THREE.Vector2(-width / 2, 0)];
+  for (const doorway of doorways) {
+    const left = doorway.x - doorway.width / 2;
+    const right = doorway.x + doorway.width / 2;
+    const top = doorway.height;
+    if (left <= -width / 2 || right >= width / 2 || top >= height) {
+      throw new RangeError('Doorway must fit inside the facade footprint.');
+    }
+    const previous = contour[contour.length - 1];
+    if (left <= previous.x) throw new RangeError('Doorway openings must not overlap.');
+    contour.push(
+      new THREE.Vector2(left, 0),
+      new THREE.Vector2(left, top),
+      new THREE.Vector2(right, top),
+      new THREE.Vector2(right, 0)
+    );
+  }
+  contour.push(
     new THREE.Vector2(width / 2, 0),
     new THREE.Vector2(width / 2, height),
     new THREE.Vector2(-width / 2, height)
-  ];
-  const holes = openings.map((opening) => {
+  );
+
+  const holes = windows.map((opening) => {
     const left = opening.x - opening.width / 2;
     const right = opening.x + opening.width / 2;
     const bottom = opening.y;
     const top = opening.y + opening.height;
+    if (left <= -width / 2 || right >= width / 2 || bottom <= 0 || top >= height) {
+      throw new RangeError('Window opening must be strictly inside the facade.');
+    }
     return [
       new THREE.Vector2(left, bottom),
       new THREE.Vector2(left, top),
@@ -181,14 +207,11 @@ function createWallFacade(width, height, openings, thickness) {
     ];
   });
 
-  // Triangulate the front and back from one shared vertex list. Every contour
-  // edge is then reused verbatim by its matching extrusion/reveal quad.
   const faces = THREE.ShapeUtils.triangulateShape(contour, holes);
   const boundaryLoops = [contour, ...holes];
   const vertices = boundaryLoops.flat();
   const positions = [];
   const halfThickness = thickness / 2;
-
   const pushTriangle = (a, b, c) => {
     positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
   };
