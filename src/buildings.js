@@ -68,13 +68,23 @@ export function inspectMeshTopology(mesh) {
     faces.add(faceKey);
     for (const [start, end] of [[keys[0], keys[1]], [keys[1], keys[2]], [keys[2], keys[0]]]) {
       const edgeKey = start < end ? `${start}|${end}` : `${end}|${start}`;
-      edges.set(edgeKey, (edges.get(edgeKey) ?? 0) + 1);
+      const existing = edges.get(edgeKey);
+      if (existing) existing.count += 1;
+      else edges.set(edgeKey, { count: 1, start: vertices[[keys[0], keys[1], keys[2]].indexOf(start)], end: vertices[[keys[0], keys[1], keys[2]].indexOf(end)] });
     }
   }
 
-  for (const count of edges.values()) {
-    if (count === 1) boundaryEdgeCount += 1;
-    else if (count !== 2) nonManifoldEdgeCount += 1;
+  const boundaryEdgeSamples = [];
+  for (const edge of edges.values()) {
+    if (edge.count === 1) {
+      boundaryEdgeCount += 1;
+      if (boundaryEdgeSamples.length < 24) {
+        boundaryEdgeSamples.push({
+          start: [edge.start.x, edge.start.y, edge.start.z],
+          end: [edge.end.x, edge.end.y, edge.end.z]
+        });
+      }
+    } else if (edge.count !== 2) nonManifoldEdgeCount += 1;
   }
   return {
     valid: invalidVertexCount === 0 && boundaryEdgeCount === 0 &&
@@ -82,7 +92,7 @@ export function inspectMeshTopology(mesh) {
       duplicateTriangleCount === 0,
     vertexCount: positions.count, triangleCount, boundaryEdgeCount,
     nonManifoldEdgeCount, degenerateTriangleCount, duplicateTriangleCount,
-    invalidVertexCount
+    invalidVertexCount, boundaryEdgeSamples
   };
 }
 
